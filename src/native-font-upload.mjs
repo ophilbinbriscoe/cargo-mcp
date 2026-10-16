@@ -1,3 +1,4 @@
+import {observeStable} from './remote.mjs';
 import {preservationError} from './errors.mjs';
 import {NativeFiles} from './native-files.mjs';
 import {NativeActions} from './native-actions.mjs';
@@ -7,6 +8,12 @@ import {equal,hash} from './model.mjs';
 function source(font,name){
  if(font.source!=='custom'||font.fontFaces?.length!==1)throw new Error('Imported font has no unique native font-face source');
  const urls=[...font.fontFaces[0].matchAll(/url\(["']?([^"')]+)["']?\)/g)].map(m=>nativeFileURL(m[1]));if(urls.length!==1||decodeURIComponent(new URL(urls[0]).pathname.split('/').at(-1))!==name)throw new Error('Registered font source does not match uploaded filename');return urls[0];
+}
+export function uploadedFont(inventory,filename){
+ const matches=inventory.fonts.filter(font=>font.source==='custom'&&font.fontFaces?.some(face=>[...face.matchAll(/url\(["']?([^"')]+)["']?\)/g)].some(match=>{try{return decodeURIComponent(new URL(match[1]).pathname.split('/').at(-1))===filename;}catch{return false;}})));
+ if(matches.length>1)throw new Error('Uploaded native font source is ambiguous');
+ if(!matches.length)return null;
+ return {font:matches[0],url:source(matches[0],filename)};
 }
 async function typography(d,styleId){const out={};for(const key of ['font-size','line-height','letter-spacing'])out[key]=await d.page.locator(`input[id=${JSON.stringify('scrubber/'+styleId+','+key)}]`).inputValue();return out;}
 export class NativeFontUpload extends NativeActions{
@@ -18,11 +25,11 @@ export class NativeFontUpload extends NativeActions{
  }
  async submit(entry,capture){
   if(!this.before)throw new Error('Font registration was not prepared');this.actions++;const wizard=this.page.locator('.uiWindow[window-name="custom-font-wizard"]');await wizard.locator('button[type=submit]').click();await wizard.waitFor({state:'hidden',timeout:45000});
-  const inventory=await this.fontInventory(entry.styleId),matches=inventory.fonts.filter(f=>f.name===entry.metadata.name&&f.source==='custom');if(matches.length!==1)throw new Error('New native font identity is missing or ambiguous');const font=matches[0],url=source(font,entry.name);await capture({fontId:font.id,name:font.name,family:font.family,url,fontFaces:font.fontFaces,selected:this.before.selected,typography:this.before.typography});
+  const {inventory,match}=await observeStable(async()=>{const inventory=await this.fontInventory(entry.styleId);return {inventory,match:uploadedFont(inventory,entry.name)};},{accept:sample=>!!sample.match,message:'Registered native font source is still loading'});const {font,url}=match;await capture({fontId:font.id,name:font.name,family:font.family,url,fontFaces:font.fontFaces,selected:this.before.selected,typography:this.before.typography});
   if(inventory.selected!==this.before.selected||!equal(await typography(this,entry.styleId),this.before.typography))throw preservationError('Font registration unexpectedly changed the selected text style');
  }
  async verify(entry){
-  const previous=this.page,probe=await this.context.newPage();probe.setDefaultTimeout(15000);try{this.page=probe;const inventory=await this.fontInventory(entry.styleId),font=inventory.fonts.find(f=>f.id===entry.identity.fontId);if(!font||font.name!==entry.metadata.name||source(font,entry.name)!==entry.identity.url||!equal(font.fontFaces,entry.identity.fontFaces))throw new Error('Captured native font identity was removed or replaced');
+  const previous=this.page,probe=await this.context.newPage();probe.setDefaultTimeout(15000);try{this.page=probe;const inventory=await this.fontInventory(entry.styleId),font=inventory.fonts.find(f=>f.id===entry.identity.fontId);if(!font||font.name!==entry.identity.name||source(font,entry.name)!==entry.identity.url||!equal(font.fontFaces,entry.identity.fontFaces))throw new Error('Captured native font identity was removed or replaced');
    if(entry.phase!=='verified'&&(inventory.selected!==entry.identity.selected||!equal(await typography(this,entry.styleId),entry.identity.typography)))throw preservationError('Staging text style changed during font registration; inspect before acknowledging');
    // Public uploaded asset readback binds the native CSS source to the exact
    // manifest bytes, rather than trusting a reusable font family/name alone.

@@ -558,7 +558,7 @@
       ],
       "uiEvidence": [],
       "tool": "cargo_actions_apply",
-      "scope": "Same-parent native pointer reorder between simultaneously visible endpoints; independent tree/neighbor verification and change/repeat/restoration/repeat1/0/1/0. Parent changes require pages.move.",
+      "scope": "Same-parent native pointer reorder between simultaneously visible endpoints; independent tree/neighbor verification and change/repeat/restoration/repeat1/0/1/0. Parent changes require pages.move. Unrelated Sets collapse before drag so a sibling drop cannot become a child drop. Appending after an ancestor Set requires an explicit move out first.",
       "evidence": "live_verified",
       "acceptance": [
         "identity",
@@ -585,7 +585,7 @@
       ],
       "uiEvidence": [],
       "tool": "cargo_actions_apply",
-      "scope": "Native pointer drag; parent and before-sibling anchors, independent reload and unaffected-neighbor check. Endpoints must be simultaneously visible.",
+      "scope": "Native pointer drag; parent and before-sibling anchors, independent reload and unaffected-neighbor check. Endpoints must be simultaneously visible. Unrelated Sets collapse before drag so a sibling drop cannot become a child drop. Appending after an ancestor Set requires an explicit move out first.",
       "evidence": "live_verified",
       "acceptance": [
         "identity",
@@ -1029,7 +1029,7 @@
       ],
       "uiEvidence": [],
       "tool": "cargo_actions_apply",
-      "scope": "Native Set drag into/out of another Set, descendants retained; cycle rejection and reload verified. Visible endpoints only.",
+      "scope": "Native Set drag into/out of another Set, descendants retained; cycle rejection and reload verified. Visible endpoints only. Unrelated Sets collapse before drag so a sibling drop cannot become a child drop. Appending after an ancestor Set requires an explicit move out first.",
       "evidence": "live_verified",
       "acceptance": [
         "identity",

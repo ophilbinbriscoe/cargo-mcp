@@ -47,8 +47,8 @@ A checked item means only its stated scope is implemented and verified. Document
 - [x] `pages.create` — Create a native page. [LIVE] Scope: Standalone blank pages via cargo_create_page (create/name then zero-write reuse), with no imposed Columns. Captured IDs, title recovery and later editor changes preserved. cargo_compose separately creates its documented two-column layout.
 - [x] `pages.rename` — Rename a page. [LIVE] Scope: Existing page title; select the page, then double-click its title. Native write/repeat/restore verified.
 - [x] `pages.open` — Select an existing page. [LIVE] Scope: Open a known native page and return selected title/editor URL.
-- [x] `pages.reorder` — Reorder pages or Sets. [LIVE] Scope: Same-parent native pointer reorder between simultaneously visible endpoints; independent tree/neighbor verification and change/repeat/restoration/repeat1/0/1/0. Parent changes require pages.move.
-- [x] `pages.move` — Move a page into or between Sets. [LIVE] Scope: Native pointer drag; parent and before-sibling anchors, independent reload and unaffected-neighbor check. Endpoints must be simultaneously visible.
+- [x] `pages.reorder` — Reorder pages or Sets. [LIVE] Scope: Same-parent native pointer reorder between simultaneously visible endpoints; independent tree/neighbor verification and change/repeat/restoration/repeat1/0/1/0. Parent changes require pages.move. Unrelated Sets collapse before drag so a sibling drop cannot become a child drop. Appending after an ancestor Set requires an explicit move out first.
+- [x] `pages.move` — Move a page into or between Sets. [LIVE] Scope: Native pointer drag; parent and before-sibling anchors, independent reload and unaffected-neighbor check. Endpoints must be simultaneously visible. Unrelated Sets collapse before drag so a sibling drop cannot become a child drop. Appending after an ancestor Set requires an explicit move out first.
 - [x] `pages.duplicate` — Duplicate page content and settings. [LIVE] Scope: Duplicate an observed native page under a stable request key; capture new ID and reuse without another copy.
 - [ ] `pages.copy` — Copy a published page for another site. [UI]
 - [ ] `pages.paste` — Paste a copied native page into a site. [DOC]
@@ -89,7 +89,7 @@ A checked item means only its stated scope is implemented and verified. Document
 
 - [x] `sets.create` — Create a Set. [LIVE] Scope: Private root Set creation with captured native ID, stable request key, independent reload and no-op retry.
 - [x] `sets.rename` — Rename a Set. [LIVE] Scope: Existing Set title through selected native row; reload and restoration verified.
-- [x] `sets.nest` — Nest or unnest Sets. [LIVE] Scope: Native Set drag into/out of another Set, descendants retained; cycle rejection and reload verified. Visible endpoints only.
+- [x] `sets.nest` — Nest or unnest Sets. [LIVE] Scope: Native Set drag into/out of another Set, descendants retained; cycle rejection and reload verified. Visible endpoints only. Unrelated Sets collapse before drag so a sibling drop cannot become a child drop. Appending after an ancestor Set requires an explicit move out first.
 - [x] `sets.stack` — Stack pages within a Set. [LIVE] Scope: Observed native Set checkbox; write/repeat/restore/repeat passed with 1/0/1/0 browser writes. Bounded hovered-menu dwell avoids ignored early clicks. Whole-site stacking remains gated.
 - [x] `sets.homepage` — Assign a Set as homepage. [LIVE] Scope: Desktop homepage assignment to an already-stacked native Set, with shared page/Set viewport ownership. One saved write recovered without another mutation; repeat0, original homepage restoration1/0. Other viewport and original stacking state verified. Native Set role indicators are read separately from page indicators.
 - [x] `pinning.set` — Pin or unpin a page. [LIVE] Scope: Native enable/repeat/disable verified; reads inspect row icons without activating inactive modes. Refuses implicit replacement of Overlay.

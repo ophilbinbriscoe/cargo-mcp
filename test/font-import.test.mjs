@@ -9,3 +9,13 @@ test('font manifests preflight duplicate names, reserved keys and escaped files'
 test('font preservation failures cannot be acknowledged from an otherwise matching identity',async t=>{const {preservationError}=await import('../src/errors.mjs'),x=await setup(t),driver=new Driver(x.state),submit=driver.submit.bind(driver);driver.submit=async(entry,capture)=>{await submit(entry,capture);throw preservationError('Registration changed unrelated typography');};assert.equal((await importFonts(x.config,x.file,{driver})).status,'blocked');const out=await importFonts(x.config,x.file,{driver:new Driver(x.state)});assert.equal(out.status,'blocked');assert.match(out.message,/Prior font preservation/);assert.equal(out.browserWrites,0);assert.equal(out.recovered,0);});
 test('managed font resolution is isolated by profile/site and requires a verified checkpoint',async t=>{const {resolveManagedFont}=await import('../src/fonts.mjs'),x=await setup(t);await assert.rejects(resolveManagedFont(x.config,'123','proof'),/verified/);x.state.captured=true;await importFonts(x.config,x.file,{driver:new Driver(x.state)});await assert.rejects(resolveManagedFont(x.config,'123','proof'),/verified/);x.state.captured=false;await importFonts(x.config,x.file,{driver:new Driver(x.state)});assert.equal((await resolveManagedFont(x.config,'123','proof')).name,'MCP Fixture Regular');await assert.rejects(resolveManagedFont(x.config,'999','proof'),/verified/);await assert.rejects(resolveManagedFont({...x.config,profile:'other'},'123','proof'),/verified/);});
 test('native font driver keeps inherited dashboard inventory intact',async()=>{const {NativeFontUpload}=await import('../src/native-font-upload.mjs');const {NativeActions}=await import('../src/native-actions.mjs');assert.equal(NativeFontUpload.prototype.inventory,NativeActions.prototype.inventory);assert.equal(typeof NativeFontUpload.prototype.fontInventory,'function');});
+
+
+test('uploaded font identity follows its exact native source, allowing Cargo display-name normalization',async()=>{
+ const {uploadedFont}=await import('../src/native-font-upload.mjs');
+ const name='cargo-mcp-font-digest-font.woff',font={id:'native-id',source:'custom',name:'Example Script Regular',fontFaces:[`@font-face{src:url("https://freight.cargo.site/m/A123/${name}")}`]};
+ assert.equal(uploadedFont({fonts:[font]},name).font.name,'Example Script Regular');
+ assert.equal(uploadedFont({fonts:[font]},'other.woff'),null);
+ assert.throws(()=>uploadedFont({fonts:[font,{...font,id:'second'}]},name),/ambiguous/);
+ assert.throws(()=>uploadedFont({fonts:[{...font,fontFaces:[`@font-face{src:url("https://untrusted.test/${name}")}`]}]},name),/Cargo|native|file|URL/);
+});

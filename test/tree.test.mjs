@@ -33,3 +33,13 @@ test('page pre-submit preparation retry creates exactly one page once the editor
  const run=()=>createPage(x.config,{requestKey:'safe-retry',title:'Ready'},{driver:new Delayed(x.s)});
  try{assert.equal((await run()).status,'pending');ready=true;assert.equal((await run()).status,'ok');assert.equal((await run()).browserWrites,0);assert.equal(x.s.rows.length,1);}finally{await x.close();}
 });
+
+
+test('native drag preparation collapses sibling Sets without hiding source or destination ancestors',async()=>{
+ const {planTreeMove,treeDragLayout}=await import('../src/native-tree.mjs');
+ const rows=[['P0','root','page'],['S1','root','set'],['S2','S1','set'],['P1','S2','page'],['S3','S1','set'],['P2','S3','page']].map(([id,parentId,kind],index)=>({id,parentId,kind,title:id,index}));
+ const plan=planTreeMove(rows,'P0',{parentId:'S1',beforeId:null});assert.equal(plan.anchor.id,'S3');assert.equal(plan.edge,'below');
+ assert.deepEqual(treeDragLayout(rows,plan),['S3','S2']);
+ assert.throws(()=>treeDragLayout(rows,planTreeMove(rows,'P2',{parentId:'S1',beforeId:null})),/ancestor Set/);
+ assert.deepEqual(treeDragLayout(rows,planTreeMove(rows,'P2',{parentId:'S1',beforeId:'S2'})),['S2']);
+});

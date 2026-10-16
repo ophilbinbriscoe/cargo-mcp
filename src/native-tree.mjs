@@ -87,9 +87,26 @@ export function planTreeMove(tree,id,value){
  const siblings=tree.filter(r=>r.parentId===value.parentId&&r.id!==id);const anchor=before||siblings.at(-1)||parent;if(!anchor)throw new Error('Cannot move to an empty root');
  return {row,anchor,edge:before?'above':siblings.length?'below':'inside',value};
 }
+// A Set header's lower edge is inside that Set while it is expanded.
+// Collapse unrelated subtrees before measuring endpoints so a sibling drop
+// cannot silently become a child drop. This changes editor view state only.
+export function treeDragLayout(tree,plan){
+ const byId=new Map(tree.map(row=>[row.id,row])),keepOpen=new Set();
+ for(const row of [plan.row,plan.anchor]){let parent=byId.get(row.parentId);while(parent){keepOpen.add(parent.id);parent=byId.get(parent.parentId);}}
+ if(plan.edge==='below'&&plan.anchor.kind==='set'&&keepOpen.has(plan.anchor.id))throw new Error('Cannot append after an ancestor Set in one native drag; move before a sibling outside that Set first');
+ if(plan.edge==='inside')keepOpen.add(plan.anchor.id);
+ return tree.filter(row=>row.kind==='set'&&!keepOpen.has(row.id)).reverse().map(row=>row.id);
+}
+async function prepareDragLayout(d,tree,plan){
+ for(const id of treeDragLayout(tree,plan)){
+  const row=await findRow(d,id),expanded=row.locator(':scope > .set[open]');
+  if(await expanded.count()){await row.locator('.summary-arrow').click();await expanded.waitFor({state:'detached'});}
+ }
+}
 async function moveTree(d,op,value){
  const initial=await readTree(d),plan=planTreeMove(initial,op.target.pageId,value);if(op.action==='sets.nest'&&plan.row.kind!=='set')throw new Error('sets.nest requires a Set');if(op.action==='pages.reorder'&&plan.row.parentId!==value.parentId)throw new Error('pages.reorder cannot change parent; use pages.move');
  if(equal(treePosition(initial,plan.row.id),value))return value;
+ await prepareDragLayout(d,initial,plan);
  const source=await findRow(d,plan.row.id),target=await findRow(d,plan.anchor.id),viewport=await d.page.locator('.page-list > div').first().boundingBox();
  const handle=source.locator(plan.row.kind==='set'?'.set-drag-handle-inner':'.summary-title');
  const a=await handle.boundingBox(),b=await target.boundingBox();if(!a||!b||!viewport||[a,b].some(r=>r.y<viewport.y||r.y+r.height>viewport.y+viewport.height))throw new Error('Move endpoints must be simultaneously visible; scroll-spanning drags are not calibrated');
@@ -99,6 +116,7 @@ async function moveTree(d,op,value){
   await d.page.mouse.move(x,y);await d.page.mouse.down();await d.page.mouse.move(x,y-12,{steps:5});
   await d.page.mouse.move(b.x+b.width*.65,b.y+b.height*(plan.edge==='above'?.1:plan.edge==='below'?.85:.5),{steps:20});
   if(plan.edge==='inside')await target.locator('.set.hovering-drag').waitFor();
+  else if(plan.edge==='below'&&plan.anchor.kind==='set'&&await target.locator(':scope > .set[open]').count())throw new Error('Destination Set expanded during drag; refusing an ambiguous child drop');
   else{const prior=initial[initial.findIndex(r=>r.id===plan.anchor.id)-1];const selector=plan.edge==='above'&&prior?`.page-list .drag-item[data-id="${prior.id}"].indicator-below, .page-list .drag-item[data-id="${plan.anchor.id}"].indicator-above`:`.page-list .drag-item[data-id="${plan.anchor.id}"].indicator-${plan.edge}`;await d.page.locator(selector).first().waitFor();}
   d.actions++;await d.page.mouse.up();dropped=true;
  }finally{if(!dropped){await d.page.keyboard.press('Escape');await d.page.mouse.up();}}

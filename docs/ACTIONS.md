@@ -107,3 +107,13 @@ Known post-save preservation failures are latched in the pending journal. A late
 | `pauseOnHover` | Boolean | `false` |
 
 Only the requested settings are owned. Image identities, captions, other gallery settings and surrounding source are independently checked after saving. Gallery type changes are a separate action; selecting settings does not silently convert a gallery.
+
+
+Tree moves collapse unrelated expanded Sets before measuring drag endpoints. In Cargo,
+a drop below an expanded Set header inserts inside that Set; a collapsed sibling
+anchor avoids that ambiguity. Source/destination ancestors remain open, and the
+executor still requires both endpoints to fit in the visible tree viewport.
+Appending after a Set that currently contains the moving item is rejected before
+submission: explicitly move the item before a sibling outside that ancestor, then
+perform the requested append. Each move retains normal journal and preservation
+checks. Editor expansion state is view state, not authored page hierarchy.

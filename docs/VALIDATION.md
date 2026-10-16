@@ -188,3 +188,36 @@ outcomes were injected in local unit and Chromium fixtures.
 
 See [remote operations](REMOTE-OPERATIONS.md) for exact retry budgets, states and
 identity recovery rules. Native action-family acceptance counts are unchanged.
+
+
+## Expanded-Set sibling movement
+
+A larger private hierarchy exposed that a native below-header drop on an expanded
+Set inserts into it. Independent reload correctly rejected the wrong parent.
+The generic drag preparation now collapses unrelated subtrees while preserving
+source/destination ancestor visibility. A Chromium fixture exercises the production
+move path, preserves the sibling Set's child and repeats without another write.
+Unit coverage rejects ambiguous append-after-ancestor requests before submission.
+
+Live correction used two explicit native moves: outside the previous ancestor,
+then after the now-collapsed sibling Set. Both passed independent parent/order and
+neighbor/descendant verification, one write each. The known failed outcome was
+reviewed and acknowledged locally before correction; the runtime never silently
+clears uncertain action journals.
+
+
+## Font naming normalization
+
+A real WOFF import exposed Cargo display-name normalization. The uploaded native
+source was present, but the old metadata-name comparison refused to capture it.
+Registration now identifies the unique exact uploaded filename in custom-font
+source CSS, waits for stable hydration and retains Cargo's own label. Unit and
+Chromium regressions cover normalized naming, delayed inventory, duplicate source
+rejection and non-Cargo URL refusal. Source bytes remain verified independently.
+
+The existing uploaded identity was reviewed against its exact source bytes and
+unchanged staging typography, without resubmission. Resuming the original two-font
+job verified both with zero writes. This is native recovery evidence; the new
+submission branch's normalization and hydration faults are fixture-tested.
+
+The combined tree/font refinement passed the complete **144 unit / 70 Chromium** regression suite. The MCP remains independent of any site repository; deployment-specific manifests and review artifacts are excluded from the package and commit.

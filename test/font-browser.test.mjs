@@ -10,3 +10,14 @@ test('font selection refuses unexpected nonzero tracking drift without repair',a
 
 test('font post-click readback interruption is latched even if desired font is selected',async t=>{const {d,state}=await setup(t),desired=normalizeFontInventory(fonts).fonts[1].id;d.context.newPage=async()=>{throw new Error('Readback interrupted');};await assert.rejects(writeFontAction(d,{action:'fonts.select',target:{styleId:'bodycopy'}},{fontId:desired}),e=>e.code==='NATIVE_PRESERVATION_FAILED'&&e.message.includes('expected typography')&&e.message.includes('Readback interrupted'));assert.equal(state.index,1);assert.equal(d.actions,1);});
 test('font tracking repair interruption stays latched after a possible successful input write',async t=>{const {d,state}=await setup(t,false,'reset'),desired=normalizeFontInventory(fonts).fonts[1].id,write=d.setInput;d.setInput=async(...args)=>{await write(...args);throw new Error('Lost input acknowledgement');};await assert.rejects(writeFontAction(d,{action:'fonts.select',target:{styleId:'bodycopy'}},{fontId:desired}),e=>e.code==='NATIVE_PRESERVATION_FAILED'&&e.message.includes('expected typography'));assert.equal(state.index,1);assert.equal(state.tracking,0.03);assert.equal(d.actions,2);});
+
+test('font registration captures a hydrated source identity despite normalized display naming',async t=>{
+ const {NativeFontUpload}=await import('../src/native-font-upload.mjs');
+ const browser=await chromium.launch({headless:true});t.after(()=>browser.close());const page=await browser.newPage(),d=new NativeFontUpload({});d.page=page;
+ await page.setContent('<div class="uiWindow" window-name="custom-font-wizard"><button type="submit" onclick="this.parentNode.remove()">OK</button></div><input id="scrubber/bodycopy,font-size" value="1.1"><input id="scrubber/bodycopy,line-height" value="1.2"><input id="scrubber/bodycopy,letter-spacing" value="0">');
+ d.before={selected:'original',typography:{'font-size':'1.1','line-height':'1.2','letter-spacing':'0'}};
+ const filename='cargo-mcp-font-digest-script.woff',font={id:'font-'+'a'.repeat(24),name:'Example Script Regular',family:'Example Script',source:'custom',fontFaces:[`@font-face{src:url("https://freight.cargo.site/m/A123/${filename}")}`]};let observations=0,captured;
+ d.fontInventory=async()=>({selected:'original',fonts:++observations===1?[]:[font]});
+ await d.submit({name:filename,styleId:'bodycopy',metadata:{name:'ExampleScript-Regular'}},async value=>{assert.equal(captured,undefined);captured=value;});
+ assert.equal(captured.name,font.name);assert.equal(captured.fontId,font.id);assert.ok(observations>=3);assert.equal(d.actions,1);
+});

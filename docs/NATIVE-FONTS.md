@@ -44,3 +44,11 @@ Earlier calibration evidence: `.local/ui-audit/font-source.json`, `.local/ui-aud
 `examples/font-workflow.json` registers the original synthetic fixture and reads the resulting native font inventory in one call. It does not assume a site's current font identity. The fixture has only space and an original rectangular A glyph; use it for calibration, not production typography.
 
 A later `fonts.select` action can use `value: {"fontKey":"original-fixture"}`. The executor resolves that verified key locally, so no agent has to copy a generated ID. Provide the actual previous `fontId` (or a verified previous `fontKey`) as the first-write `expected` value; subsequent runs use the saved three-way baseline. Pull exports preserve a `fontKey` when it still represents the unchanged desired font and export the observed native ID when a client chose something else.
+
+
+Cargo may normalize the uploaded font's display name and family. Registration
+matches the exact uploaded filename in the native custom-font source, waits for
+stable inventory hydration, and captures Cargo's resulting identity and label.
+Verification still compares the captured source, font-face definition and exact
+file bytes; a same-name font or a duplicate matching source is not accepted.
+Unknown submissions remain blocked until explicitly reviewed.
