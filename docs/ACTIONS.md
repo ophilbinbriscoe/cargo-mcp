@@ -133,3 +133,14 @@ macOS keyboard-shortcut suffix in its accessible name, and verifies that the tar
 page is no longer in editing mode. `mobile.preview` selects the editor simulation;
 it does not change the browser viewport used by Draft Preview. Responsive acceptance
 captures must set the dedicated browser's actual viewport separately.
+
+Native design controls can update the same CSS source managed by `code.site_css`.
+For example, changing native page padding changes `.page-content` in site CSS.
+A subsequent whole-source edit correctly conflicts if both its desired source and
+that remote CSS changed since the last baseline. Review/export the native change,
+explicitly adopt it, then build the next CSS revision from that source. Do not clear
+the journal or ignore CSS whitespace to force the older stylesheet through.
+The same boundary applies to HTML: the native image-zoom switch can add/remove
+Cargo's reserved `zoomable` media class. A whole-page HTML manifest must retain the
+reviewed native state before further source changes. Arbitrary class differences
+are not silently ignored by the page-source comparator.
