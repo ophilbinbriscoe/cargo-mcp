@@ -1145,7 +1145,7 @@
       ],
       "uiEvidence": [],
       "tool": "cargo_actions_apply",
-      "scope": "Native adjustContents/fixed/overlayContents partial properties verified write/repeat/restore/repeat. Top/bottom placement is independently owned by pinning.position.",
+      "scope": "Native adjustContents/fixed/overlayContents partial properties verified write/repeat/restore/repeat. Top/bottom placement is independently owned by pinning.position. Required adjustment is read as enabled; enable-before-disable ordering and nonempty behavior validation preserve conditional controls. Unowned behaviors are independently checked.",
       "evidence": "live_verified",
       "acceptance": [
         "identity",

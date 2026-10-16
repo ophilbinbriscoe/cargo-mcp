@@ -34,6 +34,25 @@ export const pageBehaviorContracts={...pageBehaviorSchemas,
 export function overlayWriteOrder(value,currentSelfClose){if(value.delay!==undefined&&value.selfClose!==true&&!currentSelfClose)throw new Error('Delay requires Close self to be enabled before editing');return Object.entries(value).sort(([a],[b])=>a==='selfClose'?(value.selfClose?-1:1):b==='selfClose'?(value.selfClose?1:-1):0);}
 const overlayFields={onLoad:['name','overlay_open_on_load'],closeOthers:['name','overlay_close_others_on_open'],clickout:['name','overlay_close_on_clickout'],navigation:['name','overlay_close_on_navigate'],selfClose:['name','overlay_close_self'],delay:['id','scrubber/overlay_close_delay']};
 const pinFields={adjustContents:'button-adjust',fixed:'button-fixed',overlayContents:'button-overlay'};
+export function pinButtonValue(key,state){
+ if(state==='selected'||(key==='adjustContents'&&state==='required'))return true;
+ if(state==='available')return false;
+ throw new Error('Requested pin control is unavailable');
+}
+export async function readPinLayout(panel){const value={};for(const [key,cls]of Object.entries(pinFields))value[key]=pinButtonValue(key,await panel.locator('button.'+cls).getAttribute('button-state'));return value;}
+export async function writePinLayout(d,p,value){
+ const before=await readPinLayout(p),desired={...before,...value};
+ if(!Object.values(desired).some(Boolean))throw new Error('Pinned layout requires adjustContents, fixed or overlayContents');
+ // Enable replacement behavior before disabling a required one; re-read because
+ // Cargo changes required/selected state as other controls change.
+ for(const [key,v]of Object.entries(value).sort((a,b)=>Number(b[1])-Number(a[1]))){
+  const button=p.locator('button.'+pinFields[key]),state=await button.getAttribute('button-state');
+  if(pinButtonValue(key,state)===v)continue;
+  if(state==='required')throw new Error('Required pin behavior cannot be disabled');
+  d.actions++;await button.click();
+ }
+ return before;
+}
 const requested=op=>Object.keys(op.value??op.expected??(op.action==='pinning.layout'?pinFields:op.action==='pinning.breakpoints'?{desktop:1,mobile:1}:op.action==='overlays.open_rules'?{onLoad:1,closeOthers:1}:op.action==='overlays.close_rules'?{clickout:1,navigation:1,selfClose:1,delay:1}:{preset:1}));
 async function treeRow(d,id){const tree=await readTree(d),entry=tree.find(r=>r.id===id);if(!entry)throw new Error('Page behavior target is absent from native tree');return {tree,entry,row:await findNativeTreeRow(d,id)};}
 export async function rowBehavior(row){return row.evaluate(e=>{const page=e.querySelector(':scope > .page');if(!page)throw new Error('Pin and overlay behaviors require a native page');const pin=!!e.querySelector(':scope > button.pin'),overlay=!!e.querySelector(':scope > button.overlay');if(pin&&overlay)throw new Error('Ambiguous native page behavior');return {pin,overlay};});}
@@ -50,13 +69,13 @@ export async function readPageBehavior(d,op){
  const p=await panel(d,op.target.pageId,kind),value={};
  if(op.action==='pinning.position')return pageBehaviorContracts[op.action].value.parse(await p.locator('.pin-ui-area').getAttribute('pin-position'));
  if(op.action==='pinning.breakpoints'){const visibility=await p.locator('select[name="pin_options.screen_visibility"]').inputValue();if(!['all','desktop','mobile'].includes(visibility))throw new Error('Unknown native pinned-page visibility');for(const key of requested(op))value[key]=visibility==='all'||visibility===key;return value;}
- for(const key of requested(op)){if(op.action==='pinning.layout'){const state=await p.locator('button.'+pinFields[key]).getAttribute('button-state');if(!['selected','available'].includes(state))throw new Error('Requested pin control is unavailable');value[key]=state==='selected';}
+ for(const key of requested(op)){if(op.action==='pinning.layout'){value[key]=pinButtonValue(key,await p.locator('button.'+pinFields[key]).getAttribute('button-state'));}
  else if(op.action==='overlays.transition')value.preset=await p.locator('select[name="overlay_transition_preset"]').inputValue();
  else{const [attr,name]=overlayFields[key],loc=p.locator(`[${attr}=${JSON.stringify(name)}]`);await loc.waitFor({state:'attached'});value[key]=key==='delay'?Number(await loc.inputValue()):await loc.isChecked();}}
  return pageBehaviorContracts[op.action].value.parse(value);
 }
 export async function writePageBehavior(d,op,value){
- value=pageBehaviorContracts[op.action].value.parse(value);const homeBefore=['pages.homepage','sets.homepage'].includes(op.action)?await homepageAssignments(d):null;const before=homeBefore?homeBefore[op.target.viewport]:await readPageBehavior(d,op);if(equal(before,value))return before;
+ value=pageBehaviorContracts[op.action].value.parse(value);let pinBefore=null;const homeBefore=['pages.homepage','sets.homepage'].includes(op.action)?await homepageAssignments(d):null;const before=homeBefore?homeBefore[op.target.viewport]:await readPageBehavior(d,op);if(equal(before,value))return before;
  if(['pages.homepage','sets.homepage'].includes(op.action)){
   const tree=await readTree(d),entry=validateHomepageTarget(tree,op,value);if(entry.kind==='set'&&!await readTreeAction(d,{action:'sets.stack',target:{pageId:value}}))throw new Error('Set homepage requires an already-stacked Set; automatic stacking has not been validated');
   await readTree(d);const row=await findNativeTreeRow(d,value);if(entry.kind==='page'){const flags=await rowBehavior(row);if(flags.pin||flags.overlay)throw new Error('Pinned or overlaid pages cannot be assigned as managed homepages');}await homepageMenu(d,entry,row);d.actions++;await clickNativeMenuOption(d.page.getByText(homeBefore[op.target.viewport==='desktop'?'mobile':'desktop']===value?'Desktop & Mobile':op.target.viewport==='desktop'?'Desktop':'Mobile',{exact:true}));
@@ -69,8 +88,8 @@ export async function writePageBehavior(d,op,value){
   if(op.action==='pinning.position'){const control=p.locator('.unpinned-page .pin-indicator');await control.hover();await p.getByText(value==='bottom'?'Pin at the bottom':'Pin at the top',{exact:true}).waitFor({state:'visible'});d.actions++;await control.click();}
   else if(op.action==='pinning.breakpoints'){const current=await p.locator('select[name="pin_options.screen_visibility"]').inputValue(),all={desktop:current==='all'||current==='desktop',mobile:current==='all'||current==='mobile',...value};if(!all.desktop&&!all.mobile)throw new Error('Pinned visibility cannot disable both viewports; unpin explicitly instead');d.actions++;await p.locator('select[name="pin_options.screen_visibility"]').selectOption(all.desktop&&all.mobile?'all':all.desktop?'desktop':'mobile');}
   else if(op.action==='overlays.transition'){d.actions++;await p.locator('select[name="overlay_transition_preset"]').selectOption(value.preset);}
-  else if(op.action==='pinning.layout'){for(const [key,v]of Object.entries(value)){if(before[key]===v)continue;d.actions++;await p.locator('button.'+pinFields[key]).click();}}
+  else if(op.action==='pinning.layout'){pinBefore=await writePinLayout(d,p,value);}
   else{const ordered=overlayWriteOrder(value,await p.locator('input[name="overlay_close_self"]').isChecked());for(const [key,v]of ordered){if(before[key]===v)continue;const [attr,name]=overlayFields[key],loc=p.locator(`[${attr}=${JSON.stringify(name)}]`);d.actions++;if(key==='delay'){await loc.fill(String(v));await loc.press('Enter');}else{const id=await loc.getAttribute('id');await p.locator(`label[for=${JSON.stringify(id)}]`).click();}}}
  }
- const writer=d.page,probe=await d.context.newPage();probe.setDefaultTimeout(15000);try{d.page=probe;for(let i=0;i<3;i++){const pair=homeBefore?await homepageAssignments(d):null,observed=pair?pair[op.target.viewport]:await readPageBehavior(d,op);if(pair&&pair[op.target.viewport==='desktop'?'mobile':'desktop']!==homeBefore[op.target.viewport==='desktop'?'mobile':'desktop'])throw preservationError('Homepage assignment changed the other viewport');if(equal(observed,value))return observed;}throw new Error('Native page behavior did not persist after independent reload');}finally{d.page=writer;await probe.close();}
+ const writer=d.page,probe=await d.context.newPage();probe.setDefaultTimeout(15000);try{d.page=probe;for(let i=0;i<3;i++){const pair=homeBefore?await homepageAssignments(d):null,observed=pair?pair[op.target.viewport]:await readPageBehavior(d,op);if(pair&&pair[op.target.viewport==='desktop'?'mobile':'desktop']!==homeBefore[op.target.viewport==='desktop'?'mobile':'desktop'])throw preservationError('Homepage assignment changed the other viewport');if(equal(observed,value)){if(pinBefore){const all=await readPinLayout(await panel(d,op.target.pageId,'pin'));for(const key of Object.keys(pinBefore))if(!Object.hasOwn(value,key)&&all[key]!==pinBefore[key])throw preservationError('Pinned layout changed an unowned behavior');}return observed;}}throw new Error('Native page behavior did not persist after independent reload');}finally{d.page=writer;await probe.close();}
 }

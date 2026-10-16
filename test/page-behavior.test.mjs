@@ -6,3 +6,12 @@ test('page behavior schemas reject unknown and empty configuration and only obse
 test('conditional overlay delay enables before editing and restores delay before disabling',()=>{assert.deepEqual(overlayWriteOrder({delay:2,selfClose:true},false).map(([k])=>k),['selfClose','delay']);assert.deepEqual(overlayWriteOrder({selfClose:false,delay:0.1},true).map(([k])=>k),['delay','selfClose']);assert.throws(()=>overlayWriteOrder({delay:2},false),/enabled/);assert.throws(()=>overlayWriteOrder({selfClose:false,delay:2},false),/enabled/);});
 
 test('pin position is independently owned and excludes unsupported placement values',()=>{assert.equal(pageBehaviorContracts['pinning.position'].value.parse('bottom'),'bottom');assert.throws(()=>pageBehaviorContracts['pinning.position'].value.parse('left'));assert.notDeepEqual(pageBehaviorIdentity({action:'pinning.position',target:{pageId:'P1'}}),pageBehaviorIdentity({action:'pinning.layout',target:{pageId:'P1'}}));assert.throws(()=>pageBehaviorContracts['pinning.layout'].value.parse({position:'bottom'}));});
+
+test('required adjust pin state is enabled, unknown states remain blocked',async()=>{
+ const {pinButtonValue}=await import('../src/native-page-behavior.mjs');
+ assert.equal(pinButtonValue('adjustContents','required'),true);
+ assert.equal(pinButtonValue('fixed','available'),false);
+ assert.equal(pinButtonValue('overlayContents','selected'),true);
+ assert.throws(()=>pinButtonValue('fixed','required'));
+ assert.throws(()=>pinButtonValue('adjustContents','disabled'));
+});

@@ -34,3 +34,10 @@ Authenticated observations live locally in `.local/ui-audit/page-behavior-panels
 Completed native checks: Pin enable/repeat, layout and visibility write/repeat/restore/repeat, and Pin disable; Overlay enable/repeat, opening/closing/Fade preset write/repeat/restore/repeat, and Overlay removal. The desktop-only homepage assignment recovered with zero duplicate writes and repeated as a no-op; the original combined homepage was restored and its journal acknowledged with zero duplicate writes. Context-menu options require a bounded 500ms hovered dwell before clicking: immediate clicks were observed but ignored by Cargo.
 
 Regression coverage includes inactive reads making no settings clicks, refusal of implicit Pin/Overlay replacement, preservation of the other homepage viewport, shared page/Set action-runner ownership, and conditional delay ordering.
+
+Cargo marks `adjustContents` as `required` when neither fixed nor overlay behavior
+is active. This means enabled, not unavailable. The executor enables requested
+replacement behaviors before disabling others, re-reads each control, rejects an
+all-disabled result before clicking, and independently checks that unowned
+behaviors did not change. Unknown native states still block. A pending save already
+at its requested required-adjustment state recovers without another click.
