@@ -18,6 +18,7 @@
 | `cargo_files_import` | File-library uploads with stable keys, captured URLs, reload verification and duplicate prevention; see [file import](docs/FILES.md) for verified formats. |
 | Native video actions | MP4 insertion, autoplay/mute/loop settings and readback with original asset identity; see [native video](docs/NATIVE-VIDEO.md). |
 | `cargo_media_import` | Native image uploads to page libraries, optional insertion into empty Columns, captured hashes and client-replacement preservation. |
+| `cargo_actions_resolve` | Explicit reviewed adoption of an interrupted save, with exact readbacks, an audit reason and zero browser writes; preservation-failure latches remain blocked. |
 | `cargo_actions_plan/apply/pull` | Typed page/tree/layout/style and other editor contracts; see per-action acceptance scope. |
 | `cargo_job_start/status/cancel/resume` | Durable background batches and ordered page → fonts → files → media → settings workflows with immutable snapshots. |
 | Arbitrary layouts, publishing, commerce enrollment | Not covered by the verified assembly workflow. |
