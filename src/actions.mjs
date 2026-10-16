@@ -1,3 +1,4 @@
+import {actionComparable} from './html-source.mjs';
 import {operationFailure} from './remote.mjs';
 import {resolveManagedFile} from './files.mjs';
 import {resolveManagedStyle} from './styles.mjs';
@@ -102,20 +103,20 @@ export async function runActions(config,file,{driver=new NativeActions(config),m
  const ownershipBefore=JSON.stringify(state.fields);
  for(const candidate of manifest.actions)if(!actionContracts[candidate.action].readOnly)checkProperties(entryFor(state,candidate),candidate);
  if(mode==='apply'&&JSON.stringify(state.fields)!==ownershipBefore)await save();
- for(const op of manifest.actions){await control?.checkpoint({phase:'action',page:op.target.pageId,field:op.action});const contract=actionContracts[op.action],identity=actionIdentity(op),detail={key:op.key,action:op.action,target:op.target};report.actions.push(detail);let remote=await driver.read(op);detail.remote=remote;
+ for(const op of manifest.actions){await control?.checkpoint({phase:'action',page:op.target.pageId,field:op.action});const contract=actionContracts[op.action],identity=actionIdentity(op),detail={key:op.key,action:op.action,target:op.target};report.actions.push(detail);const same=(a,b)=>equal(actionComparable(op,a),actionComparable(op,b));let remote=await driver.read(op);detail.remote=remote;
  if(contract.readOnly){result.read++;continue;}
  let entry=entryFor(state,op);
  checkProperties(entry,op);
- if(entry.pending){if(entry.pending.integrityFailure)throw new Error('Prior native preservation check failed; inspect the saved report and neighboring content before recovery');if(!equal(op.value,entry.pending.desired))throw new Error('Interrupted action requires the original desired value');if(equal(remote,entry.pending.desired)){if(mode==='apply'){entry.baseline={local:op.value,remote};delete entry.pending;state.fields[identity]=entry;await save();result.recovered++;}}else if(!equal(remote,entry.pending.before))throw new Error('Uncertain action conflicts with current native value');}
- const baseline=entry.baseline||(Object.hasOwn(op,'expected')?{local:op.expected,remote:op.expected}:undefined);const decision=decide(op.value,remote,baseline);detail.decision=decision;
+ if(entry.pending){if(entry.pending.integrityFailure)throw new Error('Prior native preservation check failed; inspect the saved report and neighboring content before recovery');if(!same(op.value,entry.pending.desired))throw new Error('Interrupted action requires the original desired value');if(same(remote,entry.pending.desired)){if(mode==='apply'){entry.baseline={local:op.value,remote};delete entry.pending;state.fields[identity]=entry;await save();result.recovered++;}}else if(!same(remote,entry.pending.before))throw new Error('Uncertain action conflicts with current native value');}
+ const baseline=entry.baseline||(Object.hasOwn(op,'expected')?{local:op.expected,remote:op.expected}:undefined);const decision=decide(actionComparable(op,op.value),actionComparable(op,remote),baseline?{local:actionComparable(op,baseline.local),remote:actionComparable(op,baseline.remote)}:undefined);detail.decision=decision;
  if(decision==='conflict'){result.conflicts++;continue;}
  if(decision==='preserve'){result.preserved++;if(mode==='pull')op.value=remote;continue;}
  if(decision==='equal'){result.unchanged++;if(mode==='apply'){entry.baseline={local:op.value,remote};entry.properties=propertyKeys(op);state.fields[identity]=entry;await save();}continue;}
  if(mode!=='apply'){detail.planned=true;result.planned++;continue;}
  if(contract.createOnly&&remote!==null){detail.message='Creation parameters are immutable once the native component exists; use its settings actions';result.conflicts++;continue;}
- const fresh=await driver.read(op);if(!equal(remote,fresh))throw new Error('Native value changed between planning and mutation');
+ const fresh=await driver.read(op);if(!same(remote,fresh))throw new Error('Native value changed between planning and mutation');
  entry.pending={before:remote,desired:op.value};entry.properties=propertyKeys(op);state.fields[identity]=entry;await save();
- let persisted;try{persisted=await driver.write(op,op.value);}catch(error){if(error.code==='NATIVE_PRESERVATION_FAILED'){entry.pending.integrityFailure={message:error.message,report:path.relative(config.localRoot,reportFile)};await save();}throw error;}if(!equal(persisted,op.value))throw new Error('Independent native readback differs from desired value');entry.baseline={local:op.value,remote:persisted};delete entry.pending;await save();result.updated++;
+ let persisted;try{persisted=await driver.write(op,op.value);}catch(error){if(error.code==='NATIVE_PRESERVATION_FAILED'){entry.pending.integrityFailure={message:error.message,report:path.relative(config.localRoot,reportFile)};await save();}throw error;}if(!same(persisted,op.value))throw new Error('Independent native readback differs from desired value');entry.baseline={local:op.value,remote:persisted};delete entry.pending;await save();result.updated++;
  }
  if(mode==='pull'){const exportFile=path.join(config.localRoot,'reports',`${runId}.actions-manifest.json`);const exported=structuredClone(manifest);for(const op of exported.actions){op.target=requestedTargets.get(op.key);delete op.aliasTargets;const original=requestedValues.get(op.key);if((original.value?.fileKey||original.value?.styleKey||original.value?.fontKey||original.value?.assetKey||original.value?.assetKeys)&&equal(op.value,original.resolvedValue))op.value=original.value;if(original.expected?.fileKey||original.expected?.styleKey||original.expected?.fontKey||original.expected?.assetKey||original.expected?.assetKeys)op.expected=original.expected;}await atomic(exportFile,exported);result.manifest=path.relative(config.localRoot,exportFile);}
  if(result.conflicts)result.status='conflict';

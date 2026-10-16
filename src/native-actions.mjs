@@ -1,3 +1,4 @@
+import {actionComparable} from './html-source.mjs';
 import {normalizeComponentTarget} from './native-components.mjs';
 import {galleryContracts,readGallery,writeGallery} from './native-galleries.mjs';
 import {slideshowContracts,readSlideshow,writeSlideshow} from './native-slideshow.mjs';
@@ -112,6 +113,6 @@ export class NativeActions extends CargoComposer {
   }
   else throw new Error(`No native writer for ${op.action}`);
   const writer=this.page;const probe=await this.context.newPage();probe.setDefaultTimeout(15000);
-  try{this.page=probe;for(let attempt=0;attempt<3;attempt++){const observed=await this.read(op);if(equal(observed,value))return observed;}throw new Error(`Native ${op.action} did not persist after independent reload`);}finally{this.page=writer;await probe.close();}
+  try{this.page=probe;for(let attempt=0;attempt<3;attempt++){const observed=await this.read(op);if(equal(actionComparable(op,observed),actionComparable(op,value)))return observed;}throw new Error(`Native ${op.action} did not persist after independent reload`);}finally{this.page=writer;await probe.close();}
  }
 }

@@ -5528,7 +5528,7 @@
       ],
       "uiEvidence": [],
       "tool": "cargo_actions_apply",
-      "scope": "Explicit native page HTML source replacement; exact expected source, Update transaction, independent reload, no-op repeat and restoration verified. Preserve native elements for editability.",
+      "scope": "Explicit native page HTML replacement with expected-source checks, Update, independent reload and no-op recovery. Attribute order/spacing between unique attributes may normalize; text, values, comments, raw-text elements and unsupported syntax remain exact. Preserve native elements for editability.",
       "evidence": "live_verified",
       "acceptance": [
         "identity",

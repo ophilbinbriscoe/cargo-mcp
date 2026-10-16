@@ -56,3 +56,13 @@ test('Code View keyboard writes focus its input without opening syntax-tag popov
  assert.equal(await driver.write({action:'code.page_html',target:{pageId:'P1'}},'<p>Typed source</p>'),'<p>Typed source</p>');
  assert.equal(await page.evaluate(()=>window.tagPopoverOpened),false);assert.equal(driver.actions,1);
 });
+
+test('Code View readback accepts attribute reordering but refuses changed text',async t=>{
+ const browser=await chromium.launch({headless:true});t.after(()=>browser.close());const context=await browser.newContext(),page=await context.newPage();
+ await page.setContent('<div class="CodeMirror"><textarea></textarea></div><button>Update</button>');
+ await page.evaluate(()=>{window.saved='';window.tamper=false;document.querySelector('button').onclick=()=>{const template=document.createElement('template');template.innerHTML=document.querySelector('textarea').value;for(const el of template.content.querySelectorAll('*')){const attrs=[...el.attributes].map(a=>[a.name,a.value]).sort();for(const a of [...el.attributes])el.removeAttribute(a.name);for(const [name,value]of attrs)el.setAttribute(name,value);}if(window.tamper)template.content.querySelector('p').textContent='Foreign edit';window.saved=template.innerHTML;};});
+ const driver=new NativeActions({});driver.page=page;driver.context=context;driver.read=async()=>page.evaluate(()=>window.saved);
+ const op={action:'code.page_html',target:{pageId:'P1'}},source='<p id="intro" class="body">Approved copy</p>';
+ assert.equal(await driver.write(op,source),'<p class="body" id="intro">Approved copy</p>');assert.equal(driver.actions,1);
+ await page.evaluate(()=>window.tamper=true);await assert.rejects(()=>driver.write(op,source),/did not persist/);
+});

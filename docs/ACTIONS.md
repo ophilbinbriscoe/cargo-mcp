@@ -39,7 +39,7 @@ An interrupted write records both prior and desired values. Repeating the origin
 - Layout numeric values use the units displayed by Cargo's own control. Current layout contracts cover width/position, unified padding/inset, horizontal alignment and full-height/vertical alignment. Per-side padding/inset and color controls are separate unfinished work.
 - Text style operations use `target.style` with the calibrated built-in IDs `bodycopy`, `h1`, `h2` or `.caption`. Font size, line height and letter spacing are numeric. Variable axes only work where the current font exposes the corresponding native controls; unavailable axes fail.
 - Commerce scalar operations require the Commerce setup to exist already. The executor does not initialize commerce, subscribe, connect payment providers or submit an order automatically.
-- `code.page_html` and `code.page_css` are explicit source replacement operations through Cargo Code View, protected by exact source comparisons. They are escape hatches, not an HTML-to-native-layout converter. Preserve native Cargo elements when ordinary editor editability is required; source that Cargo normalizes unexpectedly fails readback verification.
+- `code.page_html` and `code.page_css` are explicit source replacement operations through Cargo Code View, protected by source comparisons. Page HTML permits only reordered unique attributes and whitespace between attributes; CSS remains exact. They are escape hatches, not an HTML-to-native-layout converter. Preserve native Cargo elements when ordinary editor editability is required; source that Cargo normalizes unexpectedly fails readback verification.
 
 The checked-in catalog is the authority for which scopes have passed native acceptance. Executable contracts undergoing calibration remain marked in progress until their live proof is recorded.
 
@@ -117,3 +117,13 @@ Appending after a Set that currently contains the moving item is rejected before
 submission: explicitly move the item before a sibling outside that ancestor, then
 perform the requested append. Each move retains normal journal and preservation
 checks. Editor expansion state is view state, not authored page hierarchy.
+
+
+`code.page_html` retains raw observed source in reports and baselines. Comparison
+normalizes only attribute order and separating whitespace in well-formed opening
+tags with unique attributes. Attribute names, values and quoting, element/text
+order, comments, raw-text content and closing tags remain exact. Duplicate or
+malformed attributes are not normalized. Declarations are conservative barriers.
+The same rule applies to initial expectations, pending-save recovery, three-way
+comparison, fresh preconditions and independent readback. Existing preservation
+failure latches are unaffected; this is not general HTML canonicalization.

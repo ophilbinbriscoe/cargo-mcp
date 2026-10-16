@@ -221,3 +221,20 @@ job verified both with zero writes. This is native recovery evidence; the new
 submission branch's normalization and hydration faults are fixture-tested.
 
 The combined tree/font refinement passed the complete **144 unit / 70 Chromium** regression suite. The MCP remains independent of any site repository; deployment-specific manifests and review artifacts are excluded from the package and commit.
+
+
+## Native page-source attribute ordering
+
+Cargo saved a native heading with alphabetized attributes while preserving every
+value and all text. The original exact-string comparison rejected that save.
+The source contract now accepts only reordered unique attributes and separator
+whitespace; actual source remains in reports/baselines. The same original manifest
+recovered the saved outcome through actual MCP with **zero writes**, then native
+Page/Set destination inventory succeeded. No pending journal was manually cleared
+for this recovery.
+
+Unit regressions cover pending recovery, no-op repeat, genuine remote-edit
+preservation and conflict, plus raw text/comments/declarations/duplicate attributes.
+A Chromium Code View test accepts reordered attributes and rejects modified text.
+
+The page-source refinement passed the complete **148 unit / 71 Chromium** suite.
