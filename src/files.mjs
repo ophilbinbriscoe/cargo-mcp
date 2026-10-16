@@ -1,3 +1,4 @@
+import {creationFailure,observeReadiness} from './remote.mjs';
 import {z} from 'zod';
 import path from 'node:path';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
@@ -24,16 +25,19 @@ export async function snapshotFiles(config,data,directory){
 export async function importFiles(config,file,{driver,control}={}){
  const manifest=await loadFiles(config,file);if(config.mode!=='cargo'||!config.nativeTarget)throw new Error('Files require a verified native Cargo target');
  driver??=new (await import('./native-files.mjs')).NativeFiles(config);
- const release=await lock(config.profileDir),runId=randomUUID(),reportFile=path.join(config.localRoot,'reports',runId+'.files.json'),result={status:'ok',operation:'files-import',uploaded:0,unchanged:0,recovered:0},report={runId,files:[]};
+ const release=await lock(config.profileDir),runId=randomUUID(),reportFile=path.join(config.localRoot,'reports',runId+'.files.json'),result={status:'ok',operation:'files-import',uploaded:0,unchanged:0,recovered:0},report={runId,files:[]};let activeEntry;
  try{
   await control?.checkpoint({phase:'opening'});await driver.open();const stateFile=registryPath(config,driver.site.id),state=await jsonRead(stateFile,{version:1,files:{}}),save=()=>atomic(stateFile,state);
   for(const item of manifest.files){const prior=Object.hasOwn(state.files,item.key)?state.files[item.key]:null;if(prior&&prior.sha256!==item.sha256)throw new Error('File key already belongs to different bytes');}
   for(const item of manifest.files){await control?.checkpoint({phase:'file',field:item.key});let entry=Object.hasOwn(state.files,item.key)?state.files[item.key]:null;const existing=!!entry;
-   if(!entry){const name=`cargo-mcp-${item.sha256.slice(0,16)}-${item.key}${item.extension}`;await driver.assertNew(name);const bytes=await readFile(item.uploadPath);if(hash(bytes)!==item.sha256)throw new Error('File changed before upload');entry={phase:'uploading',sha256:item.sha256,name};state.files[item.key]=entry;await save();await driver.upload({name,bytes},async url=>{entry.url=nativeFileURL(url);entry.phase='captured';await save();});result.uploaded++;}
+   if(!entry){entry={phase:'preparing',sha256:item.sha256,name:`cargo-mcp-${item.sha256.slice(0,16)}-${item.key}${item.extension}`};state.files[item.key]=entry;await save();}
+   activeEntry=entry;
+   if(entry.phase==='preparing'&&!entry.url){const bytes=await readFile(item.uploadPath);if(hash(bytes)!==item.sha256)throw new Error('File changed before upload');await observeReadiness(()=>driver.upload({name:entry.name,bytes},async url=>{entry.url=nativeFileURL(url);entry.phase='captured';await save();},async()=>{entry.phase='uploading';await save();}), 'Cargo file upload is awaiting readiness or confirmation');result.uploaded++;}
+
    if(!entry.url)throw new Error('File upload outcome has no captured URL; no automatic retry');entry.url=nativeFileURL(entry.url);await driver.verify(entry.name,entry.url);
    if(entry.phase==='verified')result.unchanged++;else{entry.phase='verified';await save();if(existing)result.recovered++;}report.files.push({key:item.key,url:entry.url});
   }
- }catch(error){result.status=error.code==='JOB_CANCELLED'?'cancelled':'blocked';result.message=error.message.slice(0,300);report.error=error.message;}
+ }catch(error){Object.assign(result,creationFailure(error,activeEntry,'phase','url'));if(error.code==='JOB_CANCELLED')result.status='cancelled';report.error=error.message;}
  finally{result.browserWrites=driver.actions;report.result=result;try{await atomic(reportFile,report);}finally{try{await driver.close();}finally{await release();}}}
  return {...result,report:path.relative(config.localRoot,reportFile)};
 }

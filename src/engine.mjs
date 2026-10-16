@@ -1,3 +1,4 @@
+import {operationFailure} from './remote.mjs';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
@@ -97,5 +98,5 @@ export async function run(config, manifestFile, mode='plan', options={}) {
     try {await atomic(reportPath,report);if(mode==='pull'&&!failure)await atomic(reportPath.replace('.json','.manifest.json'),exported);} finally {try {await adapter.close();} finally {await release();}}
   }
   // No page bodies, raw DOM, screenshots, credentials or arbitrary error payloads in MCP output.
-  return {runId,status:failure?'blocked':counts.conflicts?'conflicts':'ok',mode,adapter:config.mode,...counts,browserActions:report.browserActions,report:path.relative(config.localRoot,reportPath),...(mode==='pull'?{imported,unresolved,...(!failure?{manifestExport:path.relative(config.localRoot,reportPath.replace('.json','.manifest.json'))}:{})}:{}),...(failure?{message:failure.message.slice(0,300)}:{})};
+  return {runId,status:failure?operationFailure(failure).status:counts.conflicts?'conflicts':'ok',mode,adapter:config.mode,...counts,browserActions:report.browserActions,report:path.relative(config.localRoot,reportPath),...(mode==='pull'?{imported,unresolved,...(!failure?{manifestExport:path.relative(config.localRoot,reportPath.replace('.json','.manifest.json'))}:{})}:{}),...(failure?operationFailure(failure):{})};
 }

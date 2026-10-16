@@ -25,10 +25,10 @@ A checked item means only its stated scope is implemented and verified. Document
 - [x] `sync.status` — Read configured adapter capabilities. [TEST] Scope: Configuration readiness only; does not assert current authentication.
 - [x] `sync.inspect` — Save bounded local UI inspection artifacts. [TEST] Scope: Bounded read-only artifact capture; local files, no cookies or input values.
 - [x] `sync.capabilities` — Query filtered action support and constraints. [TEST] Scope: Compact index and bounded filtered catalog pages; support scopes and evidence are separate from availability of a Cargo control.
-- [x] `sync.job_start` — Start a durable background batch. [TEST] Scope: Snapshotted reconcile/compose/fonts-import/files-import/media-import/actions-apply and ordered composition→fonts→files→media→actions workflow; stable keys and asset bytes retained. Local tests cover preflight, ordering, restart and cancellation.
-- [x] `sync.job_status` — Read durable background job progress. [TEST] Scope: Bounded progress and result readback across MCP restarts.
+- [x] `sync.job_start` — Start a durable background batch. [TEST] Scope: Immutable batch/workflow snapshots and native site/page/Set creation jobs. Recognized remote readiness retries locally with bounded backoff; unknown submissions never repeat. Preflight, cancellation, deferred resume and snapshot recovery tested locally.
+- [x] `sync.job_status` — Read durable background job progress. [TEST] Scope: Bounded progress/result across MCP restarts, including waiting/deferred states, attempts and nextAttemptAt.
 - [x] `sync.job_cancel` — Cancel a batch at its next safe checkpoint. [TEST] Scope: Current save/setup completes before cancellation; journals and locks remain intact. Regression tested.
-- [x] `sync.job_resume` — Resume an interrupted or cancelled job. [TEST] Scope: Original snapshots and checkpoints retained; live owners or stale browser locks block unsafe resume.
+- [x] `sync.job_resume` — Resume a deferred, interrupted or cancelled job. [TEST] Scope: Deferred, interrupted, cancelled or failed jobs resume original snapshots and journals with a bounded retry budget. Live owners or stale browser locks block unsafe resume.
 
 ## M1 — Sites, pages, Columns and text
 

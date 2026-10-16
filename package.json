@@ -11,8 +11,8 @@
     "cli": "node src/cli.mjs",
     "login": "node src/cli.mjs login",
     "fixture": "node test/fixture-server.mjs",
-    "test": "node --test test/unit.test.mjs test/native-sites.test.mjs test/compose.test.mjs test/capabilities.test.mjs test/jobs.test.mjs test/actions.test.mjs test/tree.test.mjs test/media.test.mjs test/workflow.test.mjs test/rich-text.test.mjs test/page-behavior.test.mjs test/files.test.mjs test/fonts.test.mjs test/font-import.test.mjs test/managed-pages.test.mjs test/styles.test.mjs",
-    "test:browser": "node --test test/browser.test.mjs test/font-browser.test.mjs test/components.browser.test.mjs test/component-content-browser.test.mjs test/homepage-browser.test.mjs test/video-browser.test.mjs",
+    "test": "node --test test/unit.test.mjs test/native-sites.test.mjs test/compose.test.mjs test/capabilities.test.mjs test/jobs.test.mjs test/actions.test.mjs test/tree.test.mjs test/media.test.mjs test/workflow.test.mjs test/rich-text.test.mjs test/page-behavior.test.mjs test/files.test.mjs test/fonts.test.mjs test/font-import.test.mjs test/managed-pages.test.mjs test/styles.test.mjs test/remote.test.mjs",
+    "test:browser": "node --test test/browser.test.mjs test/font-browser.test.mjs test/components.browser.test.mjs test/component-content-browser.test.mjs test/homepage-browser.test.mjs test/video-browser.test.mjs test/remote-browser.test.mjs",
     "check": "npm test && npm run test:browser",
     "browser:install": "playwright install chromium"
   },

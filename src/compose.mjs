@@ -1,3 +1,4 @@
+import {observeReadiness,operationFailure,creationFailure} from './remote.mjs';
 import { z } from 'zod';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -26,12 +27,13 @@ export class CargoComposer extends CargoTextAdapter {
     const registry=await jsonRead(path.join(this.config.localRoot,'native',`${this.config.profile}-sites.json`));
     this.homeId=new URL(registry.requests[this.config.nativeTarget].site.editorUrl).pathname.split('/').at(-1);
   }
-  async createPage(capture){
+  async createPage(capture,submitting){
     await this.go(this.homeId);
     await this.page.locator('button.pages-button').click();
     await this.page.locator('button.add-button').click();
-    this.actions++;
-    await this.page.getByRole('button',{name:'New Page',exact:true}).click();
+    const create=this.page.getByRole('button',{name:'New Page',exact:true});await create.waitFor({state:'visible'});
+    await submitting();this.actions++;
+    await create.click();
     await this.page.waitForURL(u=>u.origin===`https://${this.site.slug}.cargo.site`&&/^\/edit\/[A-Z][0-9]+$/.test(u.pathname)&&u.pathname!==`/edit/${this.homeId}`);
     const id=new URL(this.page.url()).pathname.split('/').at(-1);
     await capture(id);
@@ -93,8 +95,10 @@ export async function compose(config,file,{driver=new CargoComposer(config),cont
    await control?.checkpoint({phase:'page',page:spec.key});
    const mediaSlots=[...(spec.mediaSlots??[])].sort(),richSlots=[...(spec.richSlots??[])].sort(),widgetSlots=spec.widgetSlots??{},gallerySlots=[...(spec.gallerySlots??[])].sort(),textFields=['left','right'].filter(field=>!reservedSlots(spec).includes(field));
    let record=Object.hasOwn(state.pages,spec.key)?state.pages[spec.key]:null;
-   if(!record){record={phase:'creating',requestedTitle:spec.title,mediaSlots,richSlots,widgetSlots,gallerySlots,fields:{},pending:{}};state.pages[spec.key]=record;await save();
-    await driver.createPage(async id=>{record.id=id;record.phase='captured';await save();});result.created++;
+   if(!record){record={phase:'preparing',requestedTitle:spec.title,mediaSlots,richSlots,widgetSlots,gallerySlots,fields:{},pending:{}};state.pages[spec.key]=record;await save();}
+   if(record.phase==='preparing'&&!record.id){
+    try{await observeReadiness(()=>driver.createPage(async id=>{record.id=id;record.phase='captured';await save();},async()=>{record.phase='submitted';await save();}), 'Cargo page creation is awaiting remote readiness or confirmation');}
+    catch(error){Object.assign(result,creationFailure(error,record,'phase'));throw Object.assign(error,{creationResult:true});}result.created++;
     // Persist intended title before the first naming transaction.
     record.phase='naming';await save();await driver.initialTitle(record.id,spec.title);record.title=spec.title;record.phase='named';await save();
    }else if(!record.id)throw new Error(`Page ${spec.key} creation has no captured ID; no automatic retry`);
@@ -140,7 +144,7 @@ export async function compose(config,file,{driver=new CargoComposer(config),cont
    }
   }
   if(result.conflicts)result.status='conflict';
- }catch(error){result.status='blocked';result.message=error.message.slice(0,300);report.error=error.message;}
+ }catch(error){if(!error.creationResult)Object.assign(result,operationFailure(error));report.error=error.message;}
  finally{result.browserWrites=driver.actions;report.result=result;try{await atomic(reportFile,report);}finally{try{await driver.close();}finally{await release();}}}
  return {...result,report:path.relative(config.localRoot,reportFile)};
 }
@@ -173,7 +177,7 @@ export async function pullComposition(config,file,{driver=new CargoComposer(conf
    }
   }
   await atomic(exportFile,manifest);result.manifest=path.relative(config.localRoot,exportFile);
- }catch(error){result.status='blocked';result.message=error.message.slice(0,300);}
+ }catch(error){Object.assign(result,operationFailure(error));}
  finally{try{await atomic(reportFile,{runId,result,details});}finally{try{await driver.close();}finally{await release();}}}
  return {...result,report:path.relative(config.localRoot,reportFile)};
 }

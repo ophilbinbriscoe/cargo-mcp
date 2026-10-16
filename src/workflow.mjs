@@ -42,7 +42,7 @@ export async function runWorkflow(config,file,{control,execute}={}){
   const out=execute?await execute(name,spec[name],control):name==='fonts'?await importFonts(config,spec[name],{control}):name==='files'?await importFiles(config,spec[name],{control}):name==='composition'?await compose(config,spec[name],{control}):name==='media'?await importMedia(config,spec[name],{control}):await runActions(config,spec[name],{control});
   results.push({stage:name,...out});result.browserWrites+=out.browserWrites??0;
   // A conflict or preserved client change needs attention, never further writes.
-  if(out.status!=='ok'||out.preserved){result.status=out.status==='ok'?'conflict':out.status;result.message=`Stopped at ${name}; inspect stage report`;break;}result.completed++;
+  if(out.status!=='ok'||out.preserved){result.status=out.status==='ok'?'conflict':out.status;if(out.retryable===true){result.retryable=true;result.phase=out.phase;}result.message=`Stopped at ${name}; inspect stage report`;break;}result.completed++;
  }
  return {...result,stages:results};
 }

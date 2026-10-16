@@ -1,3 +1,4 @@
+import {observeReadiness} from './remote.mjs';
 import path from 'node:path';
 import { CargoDashboard } from './native-sites.mjs';
 import { jsonRead } from './storage.mjs';
@@ -13,7 +14,7 @@ export class CargoTextAdapter extends CargoDashboard {
     if (!registry || registry.account !== account) throw new Error('Native text target account does not match the verified creation registry');
     const record = Object.hasOwn(registry.requests, this.config.nativeTarget) ? registry.requests[this.config.nativeTarget] : null;
     if (record?.status !== 'verified') throw new Error('Native text target must be a verified created site request key');
-    const matches = (await this.inventory()).filter(site => site.id === record.site.id);
+    const matches = (await this.inventory({targetId:record.site.id})).filter(site => site.id === record.site.id);
     if (matches.length !== 1 || !matches[0].private) throw new Error('Native text target must be the uniquely verified private draft site');
     this.site = matches[0];
   }
@@ -26,7 +27,7 @@ export class CargoTextAdapter extends CargoDashboard {
   url(id) { return `https://${this.site.slug}.cargo.site/edit/${id}`; }
   async go(id, target = this.page) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      await target.goto(this.url(id), { waitUntil: 'domcontentloaded' });
+      await observeReadiness(() => target.goto(this.url(id), { waitUntil: 'domcontentloaded' }), 'Cargo editor navigation is still pending');
       if (new URL(target.url()).origin !== `https://${this.site.slug}.cargo.site` || new URL(target.url()).pathname !== `/edit/${id}`) throw new Error('Cargo redirected to a different page; refusing target substitution');
       try {
         await target.locator('iframe#client-frame').waitFor({ state: 'visible', timeout: 30000 });
@@ -35,7 +36,8 @@ export class CargoTextAdapter extends CargoDashboard {
       } catch (error) {
         // Only read-only editor navigation is retried. A mutation or unknown
         // save result still goes through its persisted recovery journal.
-        if (attempt === 1 || error.name !== 'TimeoutError') throw error;
+        if (error.name !== 'TimeoutError') throw error;
+        if (attempt === 1) return observeReadiness(() => {throw error;}, 'Cargo editor is still loading');
       }
     }
   }

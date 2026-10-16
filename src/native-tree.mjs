@@ -1,3 +1,4 @@
+import {observeReadiness,creationFailure} from './remote.mjs';
 import {preservationError} from './errors.mjs';
 import {z} from 'zod';
 import path from 'node:path';
@@ -47,7 +48,7 @@ async function scanTree(d){
  }
  throw new Error('Native tree scan limit exceeded');
 }
-export async function readTree(d){await openTree(d);const a=await scanTree(d),b=await scanTree(d);if(!equal(a,b))throw new Error('Native tree changed during full inventory');return b;}
+export async function readTree(d){return observeReadiness(async()=>{await openTree(d);const a=await scanTree(d),b=await scanTree(d);if(!equal(a,b))throw new Error('Native tree changed during full inventory');return b;},'Cargo page tree is still loading');}
 async function findRow(d,id){
  nativeId.parse(id);await scroll(d,-1000000);
  for(let step=0;step<1000;step++){
@@ -114,22 +115,22 @@ async function moveTree(d,op,value){
 
 export class NativeTree extends CargoComposer {
  async inventoryTree(){return readTree(this);}
- async createSet(capture){
-  await openTree(this);await this.page.locator('button.add-button').click();this.actions++;await this.page.getByRole('button',{name:'New Set',exact:true}).click();
+ async createSet(capture,submitting){
+  await openTree(this);await this.page.locator('button.add-button').click();const create=this.page.getByRole('button',{name:'New Set',exact:true});await create.waitFor({state:'visible'});await submitting();this.actions++;await create.click();
   const input=this.page.locator('.drag-item input[data-no-dnd="true"]');await input.waitFor();if(await input.count()!==1)throw new Error('New Set title field is not unique');
   const id=await input.evaluate(e=>e.closest('.drag-item').getAttribute('data-id'));nativeId.parse(id);
   const initialTitle=await input.inputValue();await capture({id,kind:'set',initialTitle});return id;
  }
- async createBlankPage(capture){
-  const id=await super.createPage(async id=>capture({id,kind:'page'}));await this.go(id);
+ async createBlankPage(capture,submitting){
+  const id=await super.createPage(async id=>capture({id,kind:'page'}),submitting);await this.go(id);
   const body=this.page.frameLocator('#client-frame').locator(`.page[id="${id}"] bodycopy`),blank=await body.evaluate(e=>!e.textContent.trim()&&[...e.children].every(n=>n.tagName==='BR'));
   if(!blank)throw new Error('New native page was not blank; captured identity retained without replacing content');
   const initialTitle=(await this.page.locator('button.pages-button .page-title').innerText()).trim();await capture({id,kind:'page',initialTitle});return id;
  }
- async duplicatePage(sourceId,capture){
+ async duplicatePage(sourceId,capture,submitting){
   const tree=await readTree(this);if(tree.find(r=>r.id===sourceId)?.kind!=='page')throw new Error('Duplicate source is not a native page');
-  const row=await findRow(this,sourceId),before=this.page.url();await row.locator('.summary-title').click({button:'right'});this.actions++;
-  await this.page.getByRole('button',{name:'Duplicate',exact:true}).click();
+  const row=await findRow(this,sourceId),before=this.page.url();await row.locator('.summary-title').click({button:'right'});const duplicate=this.page.getByRole('button',{name:'Duplicate',exact:true});await duplicate.waitFor({state:'visible'});await submitting();this.actions++;
+  await duplicate.click();
   await this.page.waitForURL(u=>u.origin===`https://${this.site.slug}.cargo.site`&&/^\/edit\/[A-Z][0-9]+$/.test(u.pathname)&&u.href!==before&&u.pathname!==`/edit/${sourceId}`);
   const id=new URL(this.page.url()).pathname.split('/').at(-1);await capture({id,kind:'page'});
   await this.page.frameLocator('#client-frame').locator(`.page[id="${id}"][editing="true"] bodycopy`).waitFor();
@@ -144,11 +145,12 @@ export const createPage=(config,input,{driver=new NativeTree(config)}={})=>creat
 async function createTreeItem(config,input,{driver,kind}){
  input=createSetInput.parse(input);if(config.mode!=='cargo'||!config.nativeTarget)throw new Error('Native item creation requires a verified Cargo target');
  const operation='create-'+kind,collection=kind==='set'?'sets':'pages',label=kind==='set'?'Set':'Page';
- const release=await lock(config.profileDir),runId=randomUUID(),reportFile=path.join(config.localRoot,'reports',`${runId}.tree.json`);let result;
+ const release=await lock(config.profileDir),runId=randomUUID(),reportFile=path.join(config.localRoot,'reports',`${runId}.tree.json`);let result,entry;
  try{await driver.open();const file=path.join(config.localRoot,'tree',`${hash({profile:config.profile,siteId:driver.site.id})}${kind==='page'?'-pages':''}.json`),state=await jsonRead(file,{version:1,[collection]:{}}),save=()=>atomic(file,state);
-  let entry=Object.hasOwn(state[collection],input.requestKey)?state[collection][input.requestKey]:null;const reused=!!entry;
+  entry=Object.hasOwn(state[collection],input.requestKey)?state[collection][input.requestKey]:null;const reused=!!entry;
   if(entry&&entry.title!==input.title)throw new Error(`${label} requestKey already belongs to a different title`);
-  if(!entry){entry={status:'creating',title:input.title};state[collection][input.requestKey]=entry;await save();await driver[kind==='set'?'createSet':'createBlankPage'](async captured=>{entry={...entry,...captured,status:'captured'};state[collection][input.requestKey]=entry;await save();});}
+  if(!entry){entry={status:'preparing',title:input.title};state[collection][input.requestKey]=entry;await save();}
+  if(entry.status==='preparing'&&!entry.id)await observeReadiness(()=>driver[kind==='set'?'createSet':'createBlankPage'](async captured=>{entry={...entry,...captured,status:'captured'};state[collection][input.requestKey]=entry;await save();},async()=>{entry.status='submitted';await save();}), 'Cargo item creation is awaiting remote readiness or confirmation');
   if(!entry.id)throw new Error(`${label} creation has no captured identity; no automatic retry`);
   let row=(await driver.inventoryTree()).find(r=>r.id===entry.id);
   if(row?.kind!==kind)throw new Error(`Captured ${label} is missing or changed type; refusing replacement`);
@@ -158,7 +160,7 @@ async function createTreeItem(config,input,{driver,kind}){
    entry.status='verified';await save();
   }
   result={status:'ok',operation,reused,[kind]:{id:entry.id,title:row.title,parentId:row.parentId},browserWrites:driver.actions};
- }catch(error){result={status:'blocked',operation,message:error.message.slice(0,300),browserWrites:driver.actions};}
+ }catch(error){result={...creationFailure(error,entry),operation,browserWrites:driver.actions};}
  finally{try{await atomic(reportFile,{runId,result});}finally{try{await driver.close();}finally{await release();}}}
  return {...result,report:path.relative(config.localRoot,reportFile)};
 }
@@ -166,11 +168,12 @@ async function createTreeItem(config,input,{driver,kind}){
 export const duplicatePageInput=createSetInput.extend({sourceId:nativeId}).strict();
 export async function duplicatePage(config,input,{driver=new NativeTree(config)}={}){
  input=duplicatePageInput.parse(input);if(config.mode!=='cargo'||!config.nativeTarget)throw new Error('Duplication requires a verified Cargo target');
- const release=await lock(config.profileDir),runId=randomUUID(),reportFile=path.join(config.localRoot,'reports',`${runId}.tree.json`);let result;
+ const release=await lock(config.profileDir),runId=randomUUID(),reportFile=path.join(config.localRoot,'reports',`${runId}.tree.json`);let result,entry;
  try{await driver.open();const file=path.join(config.localRoot,'tree',`${hash({profile:config.profile,siteId:driver.site.id})}-duplicates.json`),state=await jsonRead(file,{version:1,requests:{}}),save=()=>atomic(file,state);
-  let entry=Object.hasOwn(state.requests,input.requestKey)?state.requests[input.requestKey]:null;const reused=!!entry;
+  entry=Object.hasOwn(state.requests,input.requestKey)?state.requests[input.requestKey]:null;const reused=!!entry;
   if(entry&&(entry.title!==input.title||entry.sourceId!==input.sourceId))throw new Error('Duplicate requestKey belongs to a different request');
-  if(!entry){entry={status:'creating',title:input.title,sourceId:input.sourceId};state.requests[input.requestKey]=entry;await save();await driver.duplicatePage(input.sourceId,async captured=>{entry={...entry,...captured,status:'captured'};state.requests[input.requestKey]=entry;await save();});}
+  if(!entry){entry={status:'preparing',title:input.title,sourceId:input.sourceId};state.requests[input.requestKey]=entry;await save();}
+  if(entry.status==='preparing'&&!entry.id)await observeReadiness(()=>driver.duplicatePage(input.sourceId,async captured=>{entry={...entry,...captured,status:'captured'};state.requests[input.requestKey]=entry;await save();},async()=>{entry.status='submitted';await save();}), 'Cargo duplication is awaiting remote readiness or confirmation');
   if(!entry.id)throw new Error('Duplication has no captured identity; no automatic retry');
   let row=(await driver.inventoryTree()).find(r=>r.id===entry.id);
   if(row?.kind!=='page')throw new Error('Captured duplicate is missing or changed type; refusing replacement');
@@ -180,7 +183,7 @@ export async function duplicatePage(config,input,{driver=new NativeTree(config)}
    entry.status='verified';await save();
   }
   result={status:'ok',operation:'duplicate-page',reused,page:{id:entry.id,title:row.title,parentId:row.parentId},browserWrites:driver.actions};
- }catch(error){result={status:'blocked',operation:'duplicate-page',message:error.message.slice(0,300),browserWrites:driver.actions};}
+ }catch(error){result={...creationFailure(error,entry),operation:'duplicate-page',browserWrites:driver.actions};}
  finally{try{await atomic(reportFile,{runId,result});}finally{try{await driver.close();}finally{await release();}}}
  return {...result,report:path.relative(config.localRoot,reportFile)};
 }

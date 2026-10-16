@@ -17,9 +17,9 @@ export class NativeFiles extends CargoComposer{
   try{await row.getByRole('button',{name:'Copy URL',exact:true}).click();await this.page.waitForFunction(()=>typeof window.__cargoMcpCopyCapture?.value==='string');const url=nativeFileURL(await this.page.evaluate(()=>window.__cargoMcpCopyCapture.value));if(decodeURIComponent(new URL(url).pathname.split('/').at(-1))!==name)throw new Error('Native file URL does not match requested filename');return url;}
   finally{await this.page.evaluate(()=>{const capture=window.__cargoMcpCopyCapture;if(capture){navigator.clipboard.writeText=capture.original;delete window.__cargoMcpCopyCapture;}});}
  }
- async upload({name,bytes},capture){
-  await this.assertNew(name);await this.go(this.homeId);await this.page.locator('button[tooltip="Images & Files"]').click();const input=this.page.locator('.uiWindow[window-name="media"] input#file');await input.waitFor({state:'attached'});this.actions++;
-  const extension=name.slice(name.lastIndexOf('.')).toLowerCase();if(!mime[extension])throw new Error('Unsupported native file MIME type');await input.setInputFiles({name,mimeType:mime[extension],buffer:bytes});
+ async upload({name,bytes},capture,submitting){
+  await this.assertNew(name);await this.go(this.homeId);await this.page.locator('button[tooltip="Images & Files"]').click();const input=this.page.locator('.uiWindow[window-name="media"] input#file');await input.waitFor({state:'attached'});
+  const extension=name.slice(name.lastIndexOf('.')).toLowerCase();if(!mime[extension])throw new Error('Unsupported native file MIME type');await submitting();this.actions++;await input.setInputFiles({name,mimeType:mime[extension],buffer:bytes});
   // MP4 is a native media upload: Cargo keeps Images open and creates an AVIF thumbnail with a different hash. Capture the original-video link, never the thumbnail identity.
   if(extension==='.mp4'){await capture(await this.videoURL(name));return;}
   // Cargo opens Files automatically for ordinary non-media uploads.

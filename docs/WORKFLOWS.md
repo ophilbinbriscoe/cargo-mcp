@@ -101,3 +101,5 @@ Cargo saves computed gallery layout slots and creates additional runtime marquee
 Optional `files` points to a [file-library manifest](FILES.md) and runs after composition, before media and actions. Standalone background jobs accept `files-import`. File uploads capture native URLs under stable keys; they do not insert or register a widget/font automatically.
 
 Optional `fonts` points to a [native font manifest](NATIVE-FONTS.md), running after composition and before files/media/actions. Font import snapshots WOFF bytes; later `fonts.select` actions resolve `fontKey` locally to the verified native font identity. The [generic font example](../examples/font-workflow.json) registers an original fixture and inventories available fonts without assuming a site's existing typeface.
+
+Remote readiness retries run inside the worker without an agent round trip. See [remote operations](REMOTE-OPERATIONS.md) for waiting/deferred states, retry budgets and native creation jobs. Earlier completed stages are checked again using the same journals; uncertain submissions and preservation conflicts still stop the workflow.

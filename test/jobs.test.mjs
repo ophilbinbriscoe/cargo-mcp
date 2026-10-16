@@ -56,3 +56,38 @@ test('image jobs snapshot validated bytes and rewrite only the staged manifest a
  const image=path.join(x.dir,'asset.svg');await writeFile(image,'<svg xmlns="http://www.w3.org/2000/svg"></svg>');await atomic(x.manifest,{version:1,siteId:'test',pages:[{id:'home',fields:[{id:'image',type:'image',value:{path:image,alt:'Approved asset'}}]}]});
  const r=await startJob(x.config,x.input,noLaunch),staged=await jsonRead(path.join(x.dir,'jobs',r.jobId,'manifest.json')),field=staged.pages[0].fields[0];assert.equal(field.uploadPath,undefined);assert.notEqual(field.value.path,image);assert.equal(await readFile(field.value.path,'utf8'),await readFile(image,'utf8'));await writeFile(image,'Changed source');assert.notEqual(await readFile(field.value.path,'utf8'),await readFile(image,'utf8'));assert.equal((await jsonRead(x.manifest)).pages[0].fields[0].value.path,image);
  }finally{await x.close();}});
+
+test('pending remote observations retry locally with durable waiting state and released profile lock',async()=>{
+ const x=await setup();try{const r=await startJob(x.config,x.input,noLaunch),dir=path.join(x.dir,'jobs',r.jobId);let calls=0,waits=0;
+ await runJob(dir,{retry:{maxAttempts:3,initialDelayMs:20,maxDelayMs:100},execute:async(config)=>{
+  const release=await lock(config.profileDir);try{calls++;return calls<3?{status:'pending',retryable:true,phase:'awaiting_confirmation',browserWrites:0}:{status:'ok',browserWrites:0};}finally{await release();}
+ },sleep:async ms=>{waits++;assert.ok(ms>0);const status=await jobStatus(x.config,r.jobId);assert.equal(status.status,'waiting');assert.ok(status.nextAttemptAt);assert.equal(await jsonRead(path.join(x.config.profileDir,'operation.lock')),undefined);assert.equal((await resumeJob(x.config,r.jobId,noLaunch)).status,'waiting');}});
+ assert.equal(calls,3);assert.equal(waits,2);const status=await jobStatus(x.config,r.jobId);assert.equal(status.status,'succeeded');assert.equal(status.attempts,3);assert.equal(status.nextAttemptAt,undefined);
+ }finally{await x.close();}
+});
+test('remote retry budget defers without losing snapshots; explicit resume retries and succeeds',async()=>{
+ const x=await setup();try{const r=await startJob(x.config,x.input,noLaunch),dir=path.join(x.dir,'jobs',r.jobId);
+ await runJob(dir,{retry:{maxAttempts:2,initialDelayMs:1,maxDelayMs:1},sleep:async()=>{},execute:async()=>({status:'pending',retryable:true})});
+ assert.equal((await jobStatus(x.config,r.jobId)).status,'deferred');await rm(x.manifest);
+ await resumeJob(x.config,r.jobId,noLaunch);await runJob(dir,{execute:async(c,f)=>{assert.ok(await readFile(f));return {status:'ok'};}});
+ assert.equal((await jobStatus(x.config,r.jobId)).status,'succeeded');
+ }finally{await x.close();}
+});
+test('cancel during remote backoff prevents another attempt; ambiguous mutation is never retried',async()=>{
+ const x=await setup();try{const r=await startJob(x.config,x.input,noLaunch),dir=path.join(x.dir,'jobs',r.jobId);let calls=0;
+ await runJob(dir,{retry:{maxAttempts:3,initialDelayMs:2000,maxDelayMs:2000},execute:async()=>{calls++;return {status:'pending',retryable:true};},sleep:async()=>{await cancelJob(x.config,r.jobId);}});
+ assert.equal(calls,1);assert.equal((await jobStatus(x.config,r.jobId)).status,'cancelled');
+ await resumeJob(x.config,r.jobId,noLaunch);await runJob(dir,{execute:async()=>{calls++;return {status:'blocked',phase:'needs_review',retryable:false,message:'Unknown submitted identity'};},sleep:async()=>assert.fail('No backoff for ambiguous writes')});
+ assert.equal(calls,2);assert.equal((await jobStatus(x.config,r.jobId)).status,'failed');
+ }finally{await x.close();}
+});
+test('native creation jobs snapshot validated requests and do not require a preexisting site for site creation',async()=>{
+ const x=await setup();try{const config={...x.config,mode:'cargo'},input={...x.input,operation:'create-site'};
+ await atomic(x.manifest,{version:1,siteId:'test',request:{requestKey:'new-draft'}});
+ const r=await startJob(config,input,noLaunch),dir=path.join(x.dir,'jobs',r.jobId);
+ await runJob(dir,{execute:async(c,f,operation)=>{assert.equal(operation,'create-site');assert.equal((await jsonRead(f)).request.requestKey,'new-draft');return {status:'ok'};}});
+ assert.equal((await jobStatus(config,r.jobId)).status,'succeeded');
+ await atomic(x.manifest,{version:1,siteId:'test',request:{requestKey:'bad',publish:true}});await assert.rejects(startJob(config,{...input,requestKey:'bad'},noLaunch));
+ await atomic(x.manifest,{version:1,siteId:'test',request:{requestKey:'page',title:'Page'}});await assert.rejects(startJob(config,{...input,operation:'create-page',requestKey:'page'},noLaunch),/nativeTarget/);
+ }finally{await x.close();}
+});

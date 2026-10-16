@@ -1,3 +1,4 @@
+import {creationOperations,loadCreation} from './creation-jobs.mjs';
 import {loadFonts,snapshotFonts} from './fonts.mjs';
 import {loadFiles,snapshotFiles} from './files.mjs';
 import path from 'node:path';
@@ -12,10 +13,10 @@ import { loadActions } from './actions.mjs';
 import {loadMedia} from './media.mjs';
 import {loadWorkflow,snapshotWorkflow,snapshotMedia} from './workflow.mjs';
 
-const active = new Set(['queued','running']);
-const terminal = new Set(['succeeded','conflicts','failed','cancelled','interrupted']);
+const active = new Set(['queued','running','waiting']);
+const terminal = new Set(['succeeded','conflicts','failed','cancelled','interrupted','deferred']);
 const idPattern = /^[a-f0-9]{40}$/;
-export const jobInput = z.object({requestKey:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),operation:z.enum(['reconcile','compose','actions-apply','media-import','files-import','fonts-import','workflow']),manifest:z.string().min(1).max(500)}).strict();
+export const jobInput = z.object({requestKey:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/),operation:z.enum(['reconcile','compose','actions-apply','media-import','files-import','fonts-import','workflow',...creationOperations]),manifest:z.string().min(1).max(500)}).strict();
 const jobIdInput = z.object({jobId:z.string().regex(idPattern)}).strict();
 const directory=(config,id)=>{if(!idPattern.test(id))throw new Error('Invalid jobId');return path.join(config.localRoot,'jobs',id);};
 const alive=pid=>{if(!Number.isSafeInteger(pid)||pid<1)return false;try{process.kill(pid,0);return true;}catch(e){return e.code==='EPERM';}};
@@ -34,7 +35,7 @@ async function readStatus(config,id){
 }
 function compact(id,info){
  const {job,status,cancellation}=info;
- return {jobId:id,status,cancelRequested:!!cancellation,operation:job.operation,progress:job.progress??{phase:'queued',steps:0},...(job.result?{result:job.result}:{}),...(job.error?{message:job.error.slice(0,300)}:{}),artifacts:`jobs/${id}`};
+ return {jobId:id,status,cancelRequested:!!cancellation,operation:job.operation,...(job.attempts?{attempts:job.attempts}:{}),...(job.nextAttemptAt?{nextAttemptAt:job.nextAttemptAt}:{}),progress:job.progress??{phase:'queued',steps:0},...(job.result?{result:job.result}:{}),...(job.error?{message:job.error.slice(0,300)}:{}),artifacts:`jobs/${id}`};
 }
 export async function jobStatus(config,id){return compact(id,await readStatus(config,id));}
 async function launch(dir){
@@ -45,9 +46,10 @@ async function launch(dir){
 export async function startJob(config,input,{launchWorker=launch}={}){
  input=jobInput.parse(input);
  // Validate the complete request before creating a durable job or spawning.
- const validated=input.operation==='fonts-import'?await loadFonts(config,input.manifest):input.operation==='files-import'?await loadFiles(config,input.manifest):input.operation==='workflow'?await loadWorkflow(config,input.manifest):input.operation==='media-import'?await loadMedia(config,input.manifest):input.operation==='compose'?await loadComposition(config.workspaceRoot,input.manifest):input.operation==='actions-apply'?await loadActions(config,input.manifest):await loadManifest(config.workspaceRoot,input.manifest);
+ const validated=creationOperations.includes(input.operation)?await loadCreation(config,input.manifest,input.operation):input.operation==='fonts-import'?await loadFonts(config,input.manifest):input.operation==='files-import'?await loadFiles(config,input.manifest):input.operation==='workflow'?await loadWorkflow(config,input.manifest):input.operation==='media-import'?await loadMedia(config,input.manifest):input.operation==='compose'?await loadComposition(config.workspaceRoot,input.manifest):input.operation==='actions-apply'?await loadActions(config,input.manifest):await loadManifest(config.workspaceRoot,input.manifest);
  if(validated.siteId!==config.siteId)throw new Error('Manifest siteId does not match configured target');
- if(['compose','actions-apply','media-import','files-import','fonts-import','workflow'].includes(input.operation)&&(config.mode!=='cargo'||!config.nativeTarget))throw new Error('Native jobs require cargo mode and nativeTarget');
+ if(['compose','actions-apply','media-import','files-import','fonts-import','workflow','create-page','create-set','duplicate-page'].includes(input.operation)&&(config.mode!=='cargo'||!config.nativeTarget))throw new Error('Native jobs require cargo mode and nativeTarget');
+ if(creationOperations.includes(input.operation)&&config.mode!=='cargo')throw new Error('Creation jobs require cargo mode');
  const manifest=structuredClone(validated);
  const assets=[];
  for(const page of manifest.pages??[])for(const field of page.fields??[])if(field.type==='image'){
@@ -83,19 +85,19 @@ export async function resumeJob(config,id,{launchWorker=launch}={}){
  try{
   const info=await readStatus(config,id);
   if(active.has(info.status))return compact(id,info);
-  if(!terminal.has(info.status)||info.status==='succeeded'||info.status==='conflicts')throw new Error('Only interrupted, cancelled or failed jobs can resume');
+  if(!terminal.has(info.status)||info.status==='succeeded'||info.status==='conflicts')throw new Error('Only interrupted, cancelled, deferred or failed jobs can resume');
   if(info.lease&&alive(info.lease.pid))throw new Error('Worker is still alive; refusing concurrent resume');
   // Never erase a browser lock. It may protect a still-running Chromium after
   // a hard crash; the documented stale-lock inspection remains necessary.
   if(await jsonRead(path.join(config.profileDir,'operation.lock')))throw new Error('Profile remains locked; inspect prior worker/Chromium before stale-lock recovery');
   if(info.lease)await unlink(path.join(dir,'worker','operation.lock'));
   await unlink(path.join(dir,'cancel.json')).catch(e=>{if(e.code!=='ENOENT')throw e;});
-  const job={...info.job,status:'queued',pid:null,updated:new Date().toISOString(),progress:{...info.job.progress,phase:'resuming'}};delete job.result;delete job.error;
+  const job={...info.job,status:'queued',pid:null,updated:new Date().toISOString(),progress:{...info.job.progress,phase:'resuming'}};delete job.result;delete job.error;delete job.nextAttemptAt;delete job.finished;
   await atomic(path.join(dir,'job.json'),job);await launchWorker(dir);
   return compact(id,{job,status:job.status});
  }finally{await release();}
 }
 export function registerJobs(server,configLoader){
- const methods={cargo_job_start:{schema:jobInput,fn:(c,args)=>startJob(c,args),description:'Start one durable background reconcile, compose, fonts-import, files-import, media-import, actions-apply or ordered workflow batch. Stable request key prevents duplicate jobs; input/assets are snapshotted. Returns immediately with bounded status.'},cargo_job_status:{schema:jobIdInput,fn:(c,{jobId})=>jobStatus(c,jobId),description:'Read bounded durable job progress/result; survives MCP server restart. Does not open a browser.'},cargo_job_cancel:{schema:jobIdInput,fn:(c,{jobId})=>cancelJob(c,jobId),description:'Request cooperative cancellation at the next safe field/page checkpoint. Current save and native initialization finish first; journals and profile locks are preserved.'},cargo_job_resume:{schema:jobIdInput,fn:(c,{jobId})=>resumeJob(c,jobId),description:'Resume a failed, cancelled or interrupted job using its original snapshots and existing journals. Never clears a browser profile lock automatically.'}};
+ const methods={cargo_job_start:{schema:jobInput,fn:(c,args)=>startJob(c,args),description:'Start one durable background reconcile, compose, fonts-import, files-import, media-import, actions-apply, native creation or ordered workflow batch. Stable request key prevents duplicate jobs; input/assets are snapshotted. Returns immediately with bounded status.'},cargo_job_status:{schema:jobIdInput,fn:(c,{jobId})=>jobStatus(c,jobId),description:'Read bounded durable job progress/result; survives MCP server restart. Does not open a browser.'},cargo_job_cancel:{schema:jobIdInput,fn:(c,{jobId})=>cancelJob(c,jobId),description:'Request cooperative cancellation at the next safe field/page checkpoint. Current save and native initialization finish first; journals and profile locks are preserved.'},cargo_job_resume:{schema:jobIdInput,fn:(c,{jobId})=>resumeJob(c,jobId),description:'Resume a deferred, failed, cancelled or interrupted job using its original snapshots and existing journals. Never clears a browser profile lock automatically.'}};
  for(const [name,{schema,fn,description}]of Object.entries(methods))server.registerTool(name,{description,inputSchema:schema,annotations:{readOnlyHint:name==='cargo_job_status',destructiveHint:['cargo_job_start','cargo_job_resume'].includes(name),idempotentHint:true,openWorldHint:name!=='cargo_job_status'}},async args=>{try{return {content:[{type:'text',text:JSON.stringify(await fn(await configLoader(),args))}]};}catch(error){return {content:[{type:'text',text:JSON.stringify({status:'blocked',message:error.message.slice(0,300)})}],isError:true};}});
 }

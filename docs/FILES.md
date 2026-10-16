@@ -34,7 +34,7 @@ key. The upload filename combines the key and a content digest. An existing
 uncaptured filename blocks creation, preventing an uncertain operation from
 quietly duplicating a file.
 
-The registry records `uploading`, `captured` and `verified` checkpoints. A
+The registry records `preparing`, `uploading`, `captured` and `verified` checkpoints. Preparation can resume safely; the upload boundary is persisted immediately before file input submission. See [remote operations](REMOTE-OPERATIONS.md). A
 captured URL can be verified and acknowledged after interruption. An upload
 whose result was never captured blocks automatic retries; inspect the native
 file list and local report before recovery. Do not erase the registry to retry.

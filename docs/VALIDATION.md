@@ -163,3 +163,28 @@ This proves the observed small MP4 path, not arbitrary codecs, large-file transc
 The final executable source and all shipped workflow examples passed **127 unit tests and 64 Chromium tests** in a separate temporary installation, with no surrounding site repository, native calibration profile or project assets. The package inventory contained 122 files (960,857 bytes at that checkpoint), excluding `.local`, local configuration and dependencies. Workflow preflight includes the native video example. Tests also verify that durable workers can execute all five snapshotted stages after the original external input workspace is deleted.
 
 This checkpoint covers package independence, deterministic execution and the documented native authoring surface. It does not claim universal Cargo compatibility or automatic conversion of arbitrary websites. Live scope remains recorded per action in the catalog.
+
+
+## Remote readiness and durable retry — 2026-10-16
+
+The revised unit suite passed **142 tests**. New cases cover local waiting/backoff,
+deferred resume with original snapshots, cancellation between attempts, creation
+job preflight, preparation-only retry for sites/pages/Sets/composition/files/media,
+and zero duplicate submissions after an unknown outcome. Captured site reuse also
+waits for its known identity to hydrate. Legacy uncertainty and preservation guards
+remain intact.
+
+Chromium fixtures exercise incomplete dashboard cards, duplicate identity rejection,
+account-menu dismissal when Escape is ignored, and submission journaling before a
+native creation click followed by delayed result hydration. The complete browser
+suite passed **68 tests** at this checkpoint.
+
+A read-only actual MCP `cargo_actions_plan` probe against the existing private
+calibration site returned `ok`, one status read and **zero browser writes**. Evidence
+is retained locally in `.local/reports/async-readiness-probe.json`. This verifies
+live dashboard/account/editor access; it does not claim live fault injection or
+new native creation/upload acceptance for the retry changes. Delayed and uncertain
+outcomes were injected in local unit and Chromium fixtures.
+
+See [remote operations](REMOTE-OPERATIONS.md) for exact retry budgets, states and
+identity recovery rules. Native action-family acceptance counts are unchanged.

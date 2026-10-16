@@ -1,3 +1,4 @@
+import {operationFailure} from './remote.mjs';
 import {resolveManagedFile} from './files.mjs';
 import {resolveManagedStyle} from './styles.mjs';
 import {resolveManagedFont} from './fonts.mjs';
@@ -118,7 +119,7 @@ export async function runActions(config,file,{driver=new NativeActions(config),m
  }
  if(mode==='pull'){const exportFile=path.join(config.localRoot,'reports',`${runId}.actions-manifest.json`);const exported=structuredClone(manifest);for(const op of exported.actions){op.target=requestedTargets.get(op.key);delete op.aliasTargets;const original=requestedValues.get(op.key);if((original.value?.fileKey||original.value?.styleKey||original.value?.fontKey||original.value?.assetKey||original.value?.assetKeys)&&equal(op.value,original.resolvedValue))op.value=original.value;if(original.expected?.fileKey||original.expected?.styleKey||original.expected?.fontKey||original.expected?.assetKey||original.expected?.assetKeys)op.expected=original.expected;}await atomic(exportFile,exported);result.manifest=path.relative(config.localRoot,exportFile);}
  if(result.conflicts)result.status='conflict';
- }catch(error){result.status='blocked';result.message=error.message.slice(0,300);report.error=error.message;}finally{result.browserWrites=driver.actions;report.result=result;try{await atomic(reportFile,report);}finally{try{await driver.close();}finally{await release();}}}
+ }catch(error){Object.assign(result,operationFailure(error));report.error=error.message;}finally{result.browserWrites=driver.actions;report.result=result;try{await atomic(reportFile,report);}finally{try{await driver.close();}finally{await release();}}}
  return {...result,report:path.relative(config.localRoot,reportFile)};
 }
 export function registerActions(server){for(const mode of ['apply','plan','pull'])server.registerTool(`cargo_actions_${mode}`,{description:`${mode} a validated native action manifest in one deterministic browser session. Only implemented contracts execute; missing baselines conflict. Full readback stays in local reports.`,inputSchema:z.object({manifest:z.string().min(1).max(500)}),annotations:{readOnlyHint:mode!=='apply',idempotentHint:true,destructiveHint:mode==='apply',openWorldHint:true}},async({manifest})=>{try{const result=await runActions(await loadConfig(),manifest,{mode});return {content:[{type:'text',text:JSON.stringify(result)}],isError:result.status==='blocked'};}catch(e){return {content:[{type:'text',text:JSON.stringify({status:'blocked',message:e.message.slice(0,300)})}],isError:true};}});}

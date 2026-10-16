@@ -1,3 +1,4 @@
+import {observeStable,observeReadiness,remotePending,creationFailure} from './remote.mjs';
 import { chromium } from 'playwright';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -29,42 +30,50 @@ export class CargoDashboard {
         // The observed public Login button after the bounded hydration wait is
         // an expired/missing session, not permission to bypass account checks.
         if(await this.page.getByRole('button',{name:'Login ↗',exact:true}).isVisible().catch(()=>false))throw new Error('Cargo authentication expired or is missing; log in again with the dedicated profile before resuming the journal');
-        if (attempt === 1) throw error;
+        if (attempt === 1) return observeReadiness(() => { throw error; }, 'Cargo dashboard is still loading; observation can resume later');
       }
     }
   }
   async account() {
+    return observeReadiness(async () => {
     await this.page.locator('button.profile').click();
     const identity = this.page.getByRole('button', { name: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ });
     await identity.waitFor({ state: 'visible' });
     const address = (await identity.innerText()).trim();
     await this.page.keyboard.press('Escape');
+    if (await identity.isVisible()) await this.page.locator('button.profile').click();
+    await observeReadiness(() => identity.waitFor({state:'hidden'}), 'Account menu has not closed');
     return hash(address.toLowerCase());
+    }, 'Cargo account identity is still loading');
   }
-  async inventory() {
+  async inventory({newSince, targetId, timeoutMs = 45000} = {}) {
     if (this.page.url() !== 'https://cargo.site/') throw new Error('Site inventory requires the account dashboard');
-    await this.page.locator('.site[s-id], .no-sites-button').first().waitFor({ state: 'visible', timeout: 45000 });
-    const sites = await this.page.locator('.site[s-id]').evaluateAll(els => els.map(el => ({
-      id: el.getAttribute('s-id'), slug: el.getAttribute('s-url'),
-      title: el.querySelector('.title-wrapper .title')?.textContent.trim(),
-      private: !!el.querySelector('.site-private')
-    })));
-    if (sites.some(site => !/^\d+$/.test(site.id) || !/^[a-zA-Z0-9-]+$/.test(site.slug) || !site.title) || new Set(sites.map(s => s.id)).size !== sites.length) {
-      throw new Error('Dashboard site identities are incomplete or duplicated');
-    }
-    if (!sites.length && !await this.page.locator('.no-sites-button').isVisible()) throw new Error('Dashboard loading state is unknown');
-    return sites;
+    return observeStable(async () => ({
+      sites: await this.page.locator('.site[s-id]').evaluateAll(els => els.map(el => ({
+        id: el.getAttribute('s-id'), slug: el.getAttribute('s-url'),
+        title: el.querySelector('.title-wrapper .title')?.textContent.trim(),
+        private: !!el.querySelector('.site-private')
+      }))),
+      empty: await this.page.locator('.no-sites-button').isVisible()
+    }), {timeoutMs, message:'Cargo site identities are still loading or ambiguous', accept: ({sites,empty}) => {
+      if (sites.some(site => !/^\d+$/.test(site.id) || !/^[a-zA-Z0-9-]+$/.test(site.slug) || !site.title) || new Set(sites.map(s=>s.id)).size !== sites.length) return false;
+      if (!sites.length && !empty) return false;
+      if (targetId && !sites.some(s=>s.id===targetId)) return false;
+      if (newSince && sites.filter(s=>!newSince.includes(s.id)).length !== 1) return false;
+      return true;
+    }}).then(result=>result.sites);
   }
-  async createBlank(beforeIds, capture) {
+  async createBlank(beforeIds, capture, submitting) {
     await this.page.goto('https://cargo.site/templates', { waitUntil: 'domcontentloaded' });
     await this.page.locator('.templates-nav .button-link').filter({ hasText: /^Blank$/ }).click();
     const card = this.page.locator('.template-site[s-id="3224257"]');
     await card.locator('button.duplicate').waitFor({ state: 'attached' });
     await card.hover();
+    await submitting();
     this.actions++;
     await card.locator('button.duplicate').click();
     await this.page.waitForURL('https://cargo.site/', { timeout: 30000 });
-    const candidates = (await this.inventory()).filter(site => !beforeIds.includes(site.id));
+    const candidates = (await this.inventory({newSince:beforeIds})).filter(site => !beforeIds.includes(site.id));
     if (candidates.length !== 1) throw new Error('Creation did not produce one uniquely observable new site');
     // Persist the ID immediately. If the process dies before this callback,
     // recovery blocks rather than adopting an unrelated dashboard difference.
@@ -87,19 +96,29 @@ export class CargoDashboard {
     this.actions++;
     await button.click();
     await this.page.waitForFunction(ids => [...document.querySelectorAll('.site[s-id]')].some(el => !ids.includes(el.getAttribute('s-id'))), beforeIds, {timeout:45000});
-    const candidates = (await this.inventory()).filter(site => !beforeIds.includes(site.id));
+    const candidates = (await this.inventory({newSince:beforeIds})).filter(site => !beforeIds.includes(site.id));
     if (candidates.length !== 1) throw new Error('Duplication did not produce one uniquely observable new site');
     await capture(candidates[0]);
     return candidates[0];
   }
   async editor(site) {
-    const card = this.page.locator(`.site[s-id="${site.id}"]`);
-    await card.hover();
-    await card.locator('button.more-button').click();
-    await this.page.getByRole('button', { name: 'Edit', exact: true }).click();
-    await this.page.waitForURL(url => url.hostname === `${site.slug}.cargo.site` && /^\/edit\/[A-Za-z0-9]+$/.test(url.pathname), { timeout: 30000 });
-    await this.page.locator('iframe#client-frame').waitFor({ state: 'visible' });
-    return this.page.url();
+    await this.dashboard();
+    await this.inventory({targetId:site.id});
+    const edit = this.page.locator('.context-menu').getByRole('button', {name:'Edit',exact:true});
+    for (let attempt=0; attempt<2; attempt++) {
+      if (await edit.isVisible()) break;
+      await this.page.keyboard.press('Escape');
+      const card=this.page.locator(`.site[s-id="${site.id}"]`);
+      await card.hover(); await card.locator('button.more-button').click();
+      try { await edit.waitFor({state:'visible',timeout:5000}); break; }
+      catch(error) { if(error.name!=='TimeoutError') throw error; if(attempt===1) throw remotePending('Cargo editor menu is not ready'); }
+    }
+    return observeReadiness(async () => {
+      await edit.click();
+      await this.page.waitForURL(url => url.hostname === `${site.slug}.cargo.site` && /^\/edit\/[A-Za-z0-9]+$/.test(url.pathname), {timeout:30000});
+      await this.page.locator('iframe#client-frame').waitFor({state:'visible'});
+      return this.page.url();
+    }, 'Cargo editor is still loading');
   }
   async observation() {
     return Promise.all(this.context.pages().map(async page => ({
@@ -118,18 +137,18 @@ export async function createSite(config, requestKey, { driver = new CargoDashboa
   const reportPath = path.join(config.localRoot, 'reports', `${runId}.json`);
   const operation = sourceSiteId ? 'duplicate-site' : 'create-site';
   const report = { runId, operation, requestKey };
-  let result;
+  let result, record;
   try {
     const registry = await jsonRead(registryPath, { version: 1, account: null, requests: {} });
     await driver.open(); await driver.dashboard();
     const account = await driver.account();
     if (registry.account && registry.account !== account) throw new Error('Authenticated account differs from the site registry; refusing reuse or creation');
     registry.account = account;
-    const before = await driver.inventory();
-    let record = Object.hasOwn(registry.requests, requestKey) ? registry.requests[requestKey] : undefined;
+    record = Object.hasOwn(registry.requests, requestKey) ? registry.requests[requestKey] : undefined;
+    const before = await driver.inventory(record?.site?.id ? {targetId:record.site.id} : {});
     const reused = !!record;
     if (record && record.sourceSiteId !== sourceSiteId) throw new Error('Request key belongs to a different creation source');
-    if (sourceSiteId && record?.status === 'preparing' && !record.site?.id) record = undefined;
+    if (record?.status === 'preparing' && !record.site?.id) record = undefined;
     if (record) {
       if (!record.site?.id) throw new Error('Pending creation has no captured native identity; inspect its report and dashboard before recovery. No automatic retry.');
       const match = before.filter(site => site.id === record.site.id);
@@ -139,20 +158,18 @@ export async function createSite(config, requestKey, { driver = new CargoDashboa
     } else {
       const source = sourceSiteId ? before.find(site => site.id === sourceSiteId) : undefined;
       if (sourceSiteId && !source?.private) throw new Error('Site duplication requires an observed private source site');
-      record = { status: sourceSiteId ? 'preparing' : 'pending', beforeIds: before.map(site => site.id), started: new Date().toISOString(), ...(sourceSiteId ? {sourceSiteId} : {templateId:'3224257'}) };
+      record = { status: 'preparing', beforeIds: before.map(site => site.id), started: new Date().toISOString(), ...(sourceSiteId ? {sourceSiteId} : {templateId:'3224257'}) };
       registry.requests[requestKey] = record;
       await atomic(registryPath, registry);
       const capture = async site => {
         record.site = site; record.status = 'captured';
         await atomic(registryPath, registry);
       };
-      if (source) await driver.duplicatePrivate(source, record.beforeIds, capture, async () => {
-        record.status = 'pending'; await atomic(registryPath, registry);
-      });
-      else await driver.createBlank(record.beforeIds, capture);
+      const submitting = async () => { record.status = 'submitted'; await atomic(registryPath, registry); };
+      await observeReadiness(() => source ? driver.duplicatePrivate(source, record.beforeIds, capture, submitting) : driver.createBlank(record.beforeIds, capture, submitting), 'Cargo creation is awaiting remote readiness or confirmation');
     }
     await driver.dashboard();
-    const confirmed = await driver.inventory();
+    const confirmed = await driver.inventory({targetId:record.site.id});
     if (confirmed.filter(site => site.id === record.site.id).length !== 1) throw new Error('Created site failed dashboard reload verification');
     if (sourceSiteId && !confirmed.find(site => site.id === record.site.id).private) throw new Error('Duplicated site is not verified private; inspect the captured identity');
     if (!record.site.editorUrl) record.site.editorUrl = await driver.editor(record.site);
@@ -162,7 +179,7 @@ export async function createSite(config, requestKey, { driver = new CargoDashboa
     result = { status: 'ok', operation, reused, site: record.site, dashboardSites: confirmed.length, browserWrites: driver.actions };
   } catch (error) {
     report.error = error.message;
-    result = { status: 'blocked', operation, message: error.message.slice(0, 300), browserWrites: driver.actions };
+    result = { ...creationFailure(error,record,'status','site'), operation, browserWrites: driver.actions };
     try { report.observation = await driver.observation(); } catch {}
   } finally {
     report.result = result;

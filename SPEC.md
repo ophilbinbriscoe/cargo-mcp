@@ -83,7 +83,7 @@ Omitted pages/fields are preserved by default. Deletion is an explicit operation
 - Normal operation responses should remain within a few kilobytes; the initial live native tests returned hundreds of bytes. Do not include raw DOM, full screenshots or whole-site JSON in routine tool responses.
 - Full plans, readback, conflicts and diagnostics are files with stable paths. Provide filtered inspection for an exception rather than an open-ended agent repair loop.
 - No model/API dependency is allowed in the executor. Browser failures terminate with typed diagnostics. A future repair workflow is separate and opt-in.
-- Synchronous tools wait for completion; optional durable jobs provide progress, cooperative cancellation and checkpointed resume for reconcile, compose, media-import, actions-apply and ordered assembly workflows.
+- Synchronous tools wait for completion; optional durable jobs provide progress, cooperative cancellation and checkpointed resume for reconcile, compose, fonts/files/media import, actions, native creation and ordered assembly workflows. Recognized remote readiness returns retryable pending results; workers back off locally and defer after a bounded retry budget. Unknown submission outcomes never automatically resubmit. See [remote operation contract](docs/REMOTE-OPERATIONS.md).
 
 ## Effects and authority
 

@@ -6,7 +6,7 @@ import {compose,pullComposition,loadComposition} from '../src/compose.mjs';
 class FakeComposer {
  constructor(s){this.s=s;this.actions=0;this.site={id:'123'};}
  async open(){} async close(){}
- async createPage(capture){this.actions++;const id=`P${this.s.next++}`;this.s.pages[id]={title:'Untitled Page',shape:'blank',left:'',right:''};if(this.s.beforeCapture)throw new Error('Unknown creation outcome');await capture(id);if(this.s.afterCapture)throw new Error('Captured interruption');return id;}
+ async createPage(capture,submitting){await submitting();this.actions++;const id=`P${this.s.next++}`;this.s.pages[id]={title:'Untitled Page',shape:'blank',left:'',right:''};if(this.s.beforeCapture)throw new Error('Unknown creation outcome');await capture(id);if(this.s.afterCapture)throw new Error('Captured interruption');return id;}
  async initialTitle(id,title){this.actions++;this.s.pages[id].title=title;if(this.s.afterTitle)throw new Error('Unknown title save');}
  async title(id){if(!this.s.pages[id])throw new Error('Missing native page');return this.s.pages[id].title;}
  async structure(id){return this.s.pages[id].shape;}
@@ -42,3 +42,20 @@ test('rich-text reservation preserves structured content and cannot overlap medi
 test('widget reservations survive composition and pull, reject overlap and immutable kind changes',async()=>{const x=await setup();class Reserved extends FakeComposer{async readFields(id,fields){assert.ok(!fields.includes('left'));return Object.fromEntries(fields.map(field=>[field,this.s.pages[id][field]]));}}const runWidgets=()=>compose(x.config,x.file,{driver:new Reserved(x.s)});try{x.data.pages[0].widgetSlots={left:'clock'};x.data.pages[0].columns.left='';await x.save();let r=await runWidgets();assert.equal(r.status,'ok');x.s.pages.P1.left={nativeClock:{timezone:'America/Toronto'}};r=await runWidgets();assert.equal(r.status,'ok');assert.equal(r.browserWrites,0);assert.equal(x.s.pages.P1.left.nativeClock.timezone,'America/Toronto');r=await pullComposition(x.config,x.file,{driver:new Reserved(x.s)});assert.equal(r.status,'ok');assert.deepEqual(JSON.parse(await readFile(path.join(x.dir,r.manifest))).pages[0].widgetSlots,{left:'clock'});x.data.pages[0].mediaSlots=['left'];await x.save();await assert.rejects(loadComposition(x.dir,x.file),/mutually exclusive/);delete x.data.pages[0].mediaSlots;x.data.pages[0].widgetSlots.left='marquee';await x.save();r=await runWidgets();assert.equal(r.status,'blocked');assert.match(r.message,/immutable/);assert.equal(r.browserWrites,0);}finally{await x.close();}});
 
 test('gallery reservations retain later native galleries and cannot change into text ownership',async()=>{const x=await setup();class Reserved extends FakeComposer{async readFields(id,fields){assert.ok(!fields.includes('left'));return Object.fromEntries(fields.map(field=>[field,this.s.pages[id][field]]));}}const runGallery=()=>compose(x.config,x.file,{driver:new Reserved(x.s)});try{x.data.pages[0].gallerySlots=['left'];x.data.pages[0].columns.left='';await x.save();assert.equal((await runGallery()).status,'ok');x.s.pages.P1.left={gallery:['A1','A2']};assert.equal((await runGallery()).browserWrites,0);const r=await pullComposition(x.config,x.file,{driver:new Reserved(x.s)});assert.deepEqual(JSON.parse(await readFile(path.join(x.dir,r.manifest))).pages[0].gallerySlots,['left']);delete x.data.pages[0].gallerySlots;await x.save();const blocked=await runGallery();assert.equal(blocked.status,'blocked');assert.equal(blocked.browserWrites,0);}finally{await x.close();}});
+
+
+test('composition retries preparation without a duplicate and blocks unknown submissions',async()=>{
+ const {remotePending}=await import('../src/remote.mjs');
+ for(const submitted of [false,true]){
+  const x=await setup();let delayed=true;
+  class Slow extends FakeComposer{async createPage(capture,submitting){
+   if(delayed){if(submitted){await submitting();this.actions++;}throw remotePending('Remote editor loading');}
+   return super.createPage(capture,submitting);
+  }}
+  const execute=()=>compose(x.config,x.file,{driver:new Slow(x.s)});
+  try{let result=await execute();assert.equal(result.status,submitted?'blocked':'pending');assert.equal(result.browserWrites,submitted?1:0);
+   delayed=false;result=await execute();assert.equal(result.status,submitted?'blocked':'ok');assert.equal(Object.keys(x.s.pages).length,submitted?0:1);
+   assert.equal((await execute()).browserWrites,0);
+  }finally{await x.close();}
+ }
+});

@@ -7942,7 +7942,7 @@
       "sources": [],
       "uiEvidence": [],
       "tool": "cargo_job_start",
-      "scope": "Snapshotted reconcile/compose/fonts-import/files-import/media-import/actions-apply and ordered composition\u2192fonts\u2192files\u2192media\u2192actions workflow; stable keys and asset bytes retained. Local tests cover preflight, ordering, restart and cancellation.",
+      "scope": "Immutable batch/workflow snapshots and native site/page/Set creation jobs. Recognized remote readiness retries locally with bounded backoff; unknown submissions never repeat. Preflight, cancellation, deferred resume and snapshot recovery tested locally.",
       "evidence": "tested_local",
       "acceptance": [
         "restart",
@@ -7964,7 +7964,7 @@
       "sources": [],
       "uiEvidence": [],
       "tool": "cargo_job_status",
-      "scope": "Bounded progress and result readback across MCP restarts.",
+      "scope": "Bounded progress/result across MCP restarts, including waiting/deferred states, attempts and nextAttemptAt.",
       "evidence": "tested_local",
       "acceptance": [
         "restart",
@@ -7998,7 +7998,7 @@
     {
       "id": "sync.job_resume",
       "area": "sync",
-      "label": "Resume an interrupted or cancelled job",
+      "label": "Resume a deferred, interrupted or cancelled job",
       "parameters": [
         "jobId"
       ],
@@ -8008,7 +8008,7 @@
       "sources": [],
       "uiEvidence": [],
       "tool": "cargo_job_resume",
-      "scope": "Original snapshots and checkpoints retained; live owners or stale browser locks block unsafe resume.",
+      "scope": "Deferred, interrupted, cancelled or failed jobs resume original snapshots and journals with a bounded retry budget. Live owners or stale browser locks block unsafe resume.",
       "evidence": "tested_local",
       "acceptance": [
         "restart",

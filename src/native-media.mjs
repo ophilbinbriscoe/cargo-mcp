@@ -25,11 +25,11 @@ export class NativeMedia extends CargoComposer{
  async readLibraryTarget(spec){if(!nativeId.test(spec.pageId)||spec.slot!==undefined)throw new Error('Invalid native library upload target');await this.go(spec.pageId);this.currentPageId=spec.pageId;await this.page.locator('button[tooltip="Images & Files"]').waitFor({state:'visible'});return null;}
  async readTarget(spec){await this.go(spec.pageId);this.currentPageId=spec.pageId;return this.value(spec);}
  async gallery(page=this.page){await page.locator('button[tooltip="Images & Files"]').click();await page.locator('.uiWindow[window-name="media"] input#file').waitFor({state:'attached'});}
- async upload(asset,capture){
+ async upload(asset,capture,submitting){
   if(!this.currentPageId)throw new Error('Upload requires an observed managed target page');await this.gallery();
   const panel=this.page.locator('.uiWindow[window-name="media"]'),existing=panel.locator(`.thumb-image[data-image-src$=${JSON.stringify('/'+asset.name)}]`);
   if(await existing.count())throw new Error('Requested upload filename already exists without a captured identity; inspect before reuse');
-  this.actions++;await panel.locator('input#file').setInputFiles({name:asset.name,mimeType:mime[asset.name.slice(asset.name.lastIndexOf('.'))],buffer:asset.bytes});
+  await submitting();this.actions++;await panel.locator('input#file').setInputFiles({name:asset.name,mimeType:mime[asset.name.slice(asset.name.lastIndexOf('.'))],buffer:asset.bytes});
   await existing.waitFor({state:'visible',timeout:30000});if(await existing.count()!==1)throw new Error('Uploaded filename is not unique');const id=await existing.getAttribute('data-hash');if(!nativeId.test(id))throw new Error('Uploaded native identity is invalid');await capture(id);
  }
  async verifyAsset(id){
