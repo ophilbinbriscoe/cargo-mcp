@@ -4,6 +4,7 @@ import { mkdtemp, writeFile, symlink, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { decide, confined, loadManifest, hash } from '../src/model.mjs';
+import { loadConfig } from '../src/config.mjs';
 import { lock, atomic, jsonRead } from '../src/storage.mjs';
 test('three-way decisions retain remote changes and reject conflicting updates',()=>{
  const base={local:'A',remote:'A'};
@@ -26,3 +27,12 @@ test('profile lock excludes concurrent operations; atomic state is readable',asy
  finally{await rm(dir,{recursive:true,force:true});}
 });
 test('asset digest uses standard SHA-256',()=>assert.equal(hash(Buffer.from('abc')),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'));
+
+test('remote timing defaults and configurable deadlines are bounded independently',async()=>{
+ const defaults=await loadConfig('examples/fixture.config.json');assert.equal(defaults.remoteTimeoutMs,45000);assert.equal(defaults.operationTimeoutMs,180000);
+ const dir=await mkdtemp(path.join(os.tmpdir(),'cargo-timing-'));const file=path.join(dir,'config.json');
+ const {readFile}=await import('node:fs/promises');const base=JSON.parse(await readFile(new URL('../examples/fixture.config.json',import.meta.url),'utf8'));
+ try {await writeFile(file,JSON.stringify({...base,remoteTimeoutMs:90000,operationTimeoutMs:300000}));const custom=await loadConfig(file);assert.equal(custom.remoteTimeoutMs,90000);assert.equal(custom.operationTimeoutMs,300000);
+ for(const patch of [{remoteTimeoutMs:0},{operationTimeoutMs:600001}]){await writeFile(file,JSON.stringify({...base,...patch}));await assert.rejects(loadConfig(file));}
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

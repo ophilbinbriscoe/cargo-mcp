@@ -4,6 +4,8 @@
 
 | Operation | Current scope |
 |---|---|
+| `cargo_handoff_plan`, `cargo_collaborators_list` | Read-only Admin-access handoff planning and member inventory; see [handoff boundaries](docs/HANDOFF.md). |
+| `cargo_invite_collaborator`, `cargo_set_collaborator_role` | Separate explicit access changes with stable-key recovery. Fixture-tested; live submission validation pending. |
 | `cargo_duplicate_site` | Copies an observed private site with source-bound request keys and captured identity; native validation pending. |
 | `cargo_create_site` | Creates one private Cargo draft from the observed Blank Template UI; records its native ID and editor URL; same request key reuses it without another creation. |
 | `cargo_plan`, `cargo_reconcile`, `cargo_pull` with `nativeTarget` | Existing native page with exactly one non-nested, two-column component; plain-text `left` and/or `right` fields. Actual Cargo page IDs required. |
@@ -189,3 +191,12 @@ Title preconditions preserve the exact native string, including spaces in Cargo'
 initial template title. Validation rejects a whitespace-only desired title without
 trimming observed or requested values; concurrent whitespace edits remain visible
 to reconciliation.
+
+### Remote timing
+
+Readiness uses state observations with bounded backoff; elapsed sleeps are not proof
+of success. `remoteTimeoutMs` defaults to 45 seconds. Handoff tools additionally use
+a shared `operationTimeoutMs` hard work deadline of 180 seconds, followed by browser
+cleanup. Uncertain writes are reconciled, never blindly repeated. See
+[handoff timing and recovery](docs/HANDOFF.md#remote-timing-and-recovery) for scope
+and configuration bounds.

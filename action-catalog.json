@@ -6014,23 +6014,27 @@
       "area": "collaborators",
       "label": "List site users and roles",
       "parameters": [
-        "siteId"
+        "nativeSiteId"
       ],
       "effect": "read",
       "milestone": "M5",
-      "implementation": "planned",
+      "implementation": "verified",
       "sources": [
         "https://docs.cargo.site/collaborating"
       ],
       "uiEvidence": [
         {
-          "path": "Users",
-          "source": "docs/UI-AUDIT.md#additional-panel-survey"
+          "path": "Dashboard \u2192 site menu \u2192 Users",
+          "source": "docs/HANDOFF.md"
+        },
+        {
+          "path": "Native role menu and unsent invitation",
+          "source": "docs/UI-AUDIT.md#admin-access-handoff-inspection-2026-10-16"
         }
       ],
-      "tool": null,
-      "scope": null,
-      "evidence": "ui_observed",
+      "tool": "cargo_collaborators_list",
+      "scope": "Native Users-panel inventory with email/role identity and locked controls; read-only MCP proof. Pending invitations and display-name email titles covered by local browser fixtures; 200-member bound.",
+      "evidence": "live_verified",
       "acceptance": [
         "identity",
         "readback"
@@ -6042,61 +6046,75 @@
       "area": "collaborators",
       "label": "Invite a site collaborator by email",
       "parameters": [
-        "siteId",
-        "address",
-        "role"
+        "nativeSiteId",
+        "recipientEmail",
+        "role",
+        "requestKey",
+        "expectedAccountHash"
       ],
       "effect": "message",
       "milestone": "M5",
-      "implementation": "planned",
+      "implementation": "in_progress",
       "sources": [
         "https://docs.cargo.site/collaborating"
       ],
       "uiEvidence": [
         {
-          "path": "Users",
-          "source": "docs/UI-AUDIT.md#additional-panel-survey"
+          "path": "Dashboard \u2192 site menu \u2192 Users",
+          "source": "docs/HANDOFF.md"
+        },
+        {
+          "path": "Native role menu and unsent invitation",
+          "source": "docs/UI-AUDIT.md#admin-access-handoff-inspection-2026-10-16"
         }
       ],
-      "tool": null,
-      "scope": null,
-      "evidence": "ui_observed",
+      "tool": "cargo_invite_collaborator",
+      "scope": "Explicit stable-key invitation with reviewed account, role, journal-before-submit, observation-only recovery and unrelated-member preservation. Local unit/Chromium tests; no live invitation submitted.",
+      "evidence": "tested_local",
       "acceptance": [
         "identity",
         "readback"
       ],
-      "execution": "separate_explicit_operation"
+      "execution": "separate_explicit_operation",
+      "validationConstraint": "Do not send live invitations or change live roles during this implementation pass; native mutation acceptance remains pending."
     },
     {
       "id": "collaborators.role",
       "area": "collaborators",
       "label": "Change collaborator permissions",
       "parameters": [
-        "userId",
-        "admin",
-        "editor",
-        "viewer"
+        "nativeSiteId",
+        "recipientEmail",
+        "role",
+        "requestKey",
+        "expectedAccountHash",
+        "expectedRole"
       ],
       "effect": "account",
       "milestone": "M5",
-      "implementation": "planned",
+      "implementation": "in_progress",
       "sources": [
         "https://docs.cargo.site/collaborating"
       ],
       "uiEvidence": [
         {
-          "path": "Users",
-          "source": "docs/UI-AUDIT.md#additional-panel-survey"
+          "path": "Dashboard \u2192 site menu \u2192 Users",
+          "source": "docs/HANDOFF.md"
+        },
+        {
+          "path": "Native role menu and unsent invitation",
+          "source": "docs/UI-AUDIT.md#admin-access-handoff-inspection-2026-10-16"
         }
       ],
-      "tool": null,
-      "scope": null,
-      "evidence": "ui_observed",
+      "tool": "cargo_set_collaborator_role",
+      "scope": "Explicit existing-member role change with reviewed account/old role, locked/self-role refusal, journal and observation-only retry. Local unit/Chromium tests; live mutation validation pending.",
+      "evidence": "tested_local",
       "acceptance": [
         "identity",
         "readback"
       ],
-      "execution": "separate_explicit_operation"
+      "execution": "separate_explicit_operation",
+      "validationConstraint": "Do not send live invitations or change live roles during this implementation pass; native mutation acceptance remains pending."
     },
     {
       "id": "collaborators.remove",
@@ -8179,6 +8197,40 @@
         "preserve_unmanaged"
       ],
       "execution": "read_only"
+    },
+    {
+      "id": "sites.handoff",
+      "area": "sites",
+      "label": "Plan an Admin-access handoff to another account",
+      "parameters": [
+        "nativeSiteId",
+        "recipientEmail"
+      ],
+      "effect": "read",
+      "milestone": "M5",
+      "implementation": "verified",
+      "sources": [
+        "https://cargo.site/docs/thumbnail-index",
+        "https://docs.cargo.site/collaborating"
+      ],
+      "uiEvidence": [
+        {
+          "path": "Dashboard \u2192 site menu \u2192 Users",
+          "source": "docs/HANDOFF.md"
+        },
+        {
+          "path": "Native role menu and unsent invitation",
+          "source": "docs/UI-AUDIT.md#admin-access-handoff-inspection-2026-10-16"
+        }
+      ],
+      "tool": "cargo_handoff_plan",
+      "scope": "Read-only native account/site/member inspection and next-step plan. Explicitly distinguishes Admin access from unestablished primary-ownership transfer; subscriptions and Cargo domains do not transfer between accounts. No live handoff performed.",
+      "evidence": "live_verified",
+      "acceptance": [
+        "identity",
+        "readback"
+      ],
+      "execution": "read"
     }
   ]
 }

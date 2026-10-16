@@ -1,3 +1,4 @@
+import {registerHandoff} from './handoff.mjs';
 import {registerFonts} from './fonts.mjs';
 import {createStyle,createStyleInput,duplicateStyle,duplicateStyleInput} from './styles.mjs';
 import {registerFiles} from './files.mjs';
@@ -16,6 +17,7 @@ import { registerTreeCreation } from './native-tree.mjs';
 export function createServer(){
   const server=new McpServer({name:'cargo-local-authoring',version:'0.1.0'});
   registerCapabilities(server);
+  registerHandoff(server,loadConfig);
   registerJobs(server,loadConfig);
   registerActions(server);
   registerActionResolution(server);

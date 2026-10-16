@@ -17,6 +17,8 @@ Public source coverage is indexed in [docs/SOURCES.json](docs/SOURCES.json), wit
 | Interface | Contract |
 |---|---|
 | `cargo_capabilities` | Compact index by default; filter and paginate action support, constraints and source references. |
+| `cargo_handoff_plan`, `cargo_collaborators_list` | Read-only site/account/member inspection for an Admin-access handoff. No primary-owner or billing-transfer claim. |
+| `cargo_invite_collaborator`, `cargo_set_collaborator_role` | Separate explicit email/access mutations; account/role preconditions, journal-before-submit and observation-only retry. Fixture-tested, native mutation acceptance pending; [contract](docs/HANDOFF.md). |
 | `cargo_create_site` | Stable request key creates or reuses a verified private Blank-template draft. |
 | `cargo_duplicate_site` | Stable-key copy of an observed private source site; identity/reuse regression covered, native acceptance pending. |
 | `cargo_plan` | Read current managed fields and produce a three-way plan without remote writes. |

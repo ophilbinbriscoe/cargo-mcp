@@ -1,6 +1,6 @@
 # Cargo MCP burndown
 
-Updated 2026-10-16. **120/307 action families verified**, 11 in progress, 176 planned. These are action counts, not effort estimates.
+Updated 2026-10-16. **122/308 action families verified**, 13 in progress, 173 planned. These are action counts, not effort estimates.
 
 Generated from [action-catalog.json](action-catalog.json) with `node scripts/render-burndown.mjs`. Change the catalog to update status. Read [SPEC.md](SPEC.md) for contracts, priorities and acceptance gates.
 
@@ -276,7 +276,7 @@ A checked item means only its stated scope is implemented and verified. Document
 
 ## M5 — Publishing, workspace/account, access and domains
 
-3/44 verified.
+5/45 verified.
 
 - [ ] `folders.list` — List workspace folders. [DOC]
 - [ ] `folders.create` — Create a folder. [DOC]
@@ -295,9 +295,9 @@ A checked item means only its stated scope is implemented and verified. Document
 - [ ] `publishing.redo` — Redo within current edit session. [DOC]
 - [ ] `contact.recipient` — Configure contact-form recipient. [UI] · account
 - [ ] `contact.submit` — Submit a visitor contact form. [INVESTIGATE] · message Scope: Related capability is documented; exact editor control and operation contract still require UI confirmation.
-- [ ] `collaborators.list` — List site users and roles. [UI]
-- [ ] `collaborators.invite` — Invite a site collaborator by email. [UI] · message
-- [ ] `collaborators.role` — Change collaborator permissions. [UI] · account
+- [x] `collaborators.list` — List site users and roles. [LIVE] Scope: Native Users-panel inventory with email/role identity and locked controls; read-only MCP proof. Pending invitations and display-name email titles covered by local browser fixtures; 200-member bound.
+- [ ] `collaborators.invite` — Invite a site collaborator by email. **IN PROGRESS** [TEST] · message Scope: Explicit stable-key invitation with reviewed account, role, journal-before-submit, observation-only recovery and unrelated-member preservation. Local unit/Chromium tests; no live invitation submitted. Validation boundary: Do not send live invitations or change live roles during this implementation pass; native mutation acceptance remains pending.
+- [ ] `collaborators.role` — Change collaborator permissions. **IN PROGRESS** [TEST] · account Scope: Explicit existing-member role change with reviewed account/old role, locked/self-role refusal, journal and observation-only retry. Local unit/Chromium tests; live mutation validation pending. Validation boundary: Do not send live invitations or change live roles during this implementation pass; native mutation acceptance remains pending.
 - [ ] `collaborators.remove` — Remove a collaborator. [DOC] · account
 - [x] `account.identity` — Read current account identity. [LIVE] Scope: Hash-only identity from the authenticated dashboard; no email/name disclosure in tool output.
 - [ ] `account.username` — Change account username. [DOC] · account Validation boundary: Do not enter genuine personal/payment information or enter binding agreements; documentation/UI inspection only where required.
@@ -322,6 +322,7 @@ A checked item means only its stated scope is implemented and verified. Document
 - [ ] `migration.domain` — Connect an existing Cargo 2 domain to Cargo 3. [DOC] · publish
 - [ ] `account.appearance` — Configure editor/workspace appearance. [UI] · account
 - [ ] `domains.configuration_service` — Request Cargo domain configuration service. [DOC] · external Scope: Separate explicit request; third-party domain-host credentials may be required. Never include secrets in model output or routine sync. Validation boundary: Do not enter genuine personal/payment information or enter binding agreements; documentation/UI inspection only where required.
+- [x] `sites.handoff` — Plan an Admin-access handoff to another account. [LIVE] Scope: Read-only native account/site/member inspection and next-step plan. Explicitly distinguishes Admin access from unestablished primary-ownership transfer; subscriptions and Cargo domains do not transfer between accounts. No live handoff performed.
 
 ## M6 — Commerce
 

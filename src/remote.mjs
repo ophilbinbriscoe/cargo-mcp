@@ -23,24 +23,58 @@ export function creationFailure(error, record, phaseField = 'status', identityFi
   return result;
 }
 export const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+// A slow/hung observation cannot overrun the deadline merely because its promise
+// has not settled. AbortSignal is advisory; callers must never put writes in reads.
+export async function boundedObservation(read, {timeoutMs, message = 'Remote observation deadline reached'} = {}) {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw remotePending(message);
+  const controller = new AbortController();
+  let timer;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(() => read({signal: controller.signal, timeoutMs})),
+      new Promise((_, reject) => { timer = setTimeout(() => {controller.abort(); reject(remotePending(message));}, timeoutMs); })
+    ]);
+  } finally { clearTimeout(timer); }
+}
+// When wrapping a mutation, the caller must check this budget immediately before
+// submission and journal ambiguity. A raced promise alone cannot cancel a write.
+export function remoteBudget(timeoutMs = 180000) {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new Error('Invalid remote operation deadline');
+  const end = performance.now() + timeoutMs;
+  let expired = false;
+  const remaining = () => expired ? 0 : Math.max(0, end - performance.now());
+  const check = () => { if (!remaining()) throw remotePending('Remote operation hard deadline reached'); };
+  return {remaining, check, run: fn => boundedObservation(args => {
+    args.signal.addEventListener('abort', () => { expired = true; }, {once: true});
+    check(); return fn(args);
+  }, {timeoutMs: remaining(), message: 'Remote operation hard deadline reached'})};
+}
+const transientObservation = error => error.code === 'REMOTE_PENDING' || error.name === 'TimeoutError' || /net::ERR_(?:TIMED_OUT|CONNECTION_RESET|CONNECTION_CLOSED|NETWORK_CHANGED)/.test(error.message);
 export async function observeStable(read, {
   accept = () => true, timeoutMs = 45000, initialDelayMs = 100, maxDelayMs = 1000,
-  now = Date.now, sleep = delay, message = 'Remote state has not finished loading'
+  now = () => performance.now(), sleep = delay, message = 'Remote state has not finished loading'
 } = {}) {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || !Number.isFinite(initialDelayMs) || !Number.isFinite(maxDelayMs) || initialDelayMs <= 0 || maxDelayMs <= 0) throw new Error('Invalid observation timing');
   const deadline = now() + timeoutMs;
-  let previous, pause = initialDelayMs;
-  do {
-    const value = await read();
-    if (accept(value)) {
-      const signature = JSON.stringify(value);
-      if (signature === previous) return value;
-      previous = signature;
-    } else previous = undefined;
+  let previous, pause = Math.min(initialDelayMs, maxDelayMs);
+  while (now() < deadline) {
+    try {
+      const value = await boundedObservation(read, {timeoutMs: deadline - now(), message});
+      if (now() >= deadline) break;
+      if (accept(value)) {
+        const signature = JSON.stringify(value);
+        if (signature === previous) return value;
+        previous = signature;
+      } else previous = undefined;
+    } catch (error) {
+      if (!transientObservation(error)) throw error;
+      previous = undefined;
+    }
     const remaining = deadline - now();
     if (remaining <= 0) break;
-    await sleep(Math.min(pause, remaining));
+    await boundedObservation(() => sleep(Math.min(pause, remaining)), {timeoutMs: remaining, message});
     pause = Math.min(maxDelayMs, pause * 2);
-  } while (now() <= deadline);
+  }
   throw remotePending(message);
 }
 export async function observeReadiness(run, message) {

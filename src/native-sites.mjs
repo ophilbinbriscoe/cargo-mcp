@@ -11,20 +11,23 @@ export class CargoDashboard {
     this.context = await chromium.launchPersistentContext(this.config.profileDir, {
       headless: this.config.headless, viewport: { width: 1440, height: 1000 }
     });
+    if (this.budget && !this.budget.remaining()) { await this.context.close(); this.budget.check(); }
     this.page = this.context.pages()[0] || await this.context.newPage();
-    this.page.setDefaultTimeout(15000);
+    this.page.setDefaultTimeout(this.config.remoteTimeoutMs ?? 45000);
+    this.page.setDefaultNavigationTimeout(this.config.remoteTimeoutMs ?? 45000);
   }
   async dashboard() {
+    const timeout = this.config.remoteTimeoutMs ?? 45000;
     // Dashboard hydration occasionally stalls during repeated authenticated
     // launches. A bounded reload is safe here: this path performs no writes.
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         await this.page.goto('https://cargo.site/', { waitUntil: 'domcontentloaded' });
-        await this.page.locator('button.profile').waitFor({ state: 'visible', timeout: 30000 });
+        await this.page.locator('button.profile').waitFor({ state: 'visible', timeout });
         // Cargo nests the anchor inside role=button containers; Chromium can
         // omit its link role. The observed selected All anchor is stable.
-        await this.page.locator('#all-button a[href="/"][aria-current="page"]').waitFor({ state: 'visible', timeout: 45000 });
-        await this.page.locator('.site[s-id], .no-sites-button').first().waitFor({ state: 'visible', timeout: 45000 });
+        await this.page.locator('#all-button a[href="/"][aria-current="page"]').waitFor({ state: 'visible', timeout });
+        await this.page.locator('.site[s-id], .no-sites-button').first().waitFor({ state: 'visible', timeout });
         return;
       } catch (error) {
         // The observed public Login button after the bounded hydration wait is
@@ -46,7 +49,7 @@ export class CargoDashboard {
     return hash(address.toLowerCase());
     }, 'Cargo account identity is still loading');
   }
-  async inventory({newSince, targetId, timeoutMs = 45000} = {}) {
+  async inventory({newSince, targetId, timeoutMs = this.config.remoteTimeoutMs ?? 45000} = {}) {
     if (this.page.url() !== 'https://cargo.site/') throw new Error('Site inventory requires the account dashboard');
     return observeStable(async () => ({
       sites: await this.page.locator('.site[s-id]').evaluateAll(els => els.map(el => ({

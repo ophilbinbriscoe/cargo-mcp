@@ -99,3 +99,23 @@ The registered original font appears as a custom variant with `data-name="MCP Fi
 Font variants sharing `data-selector` were observed for variable-width presets and some named weights. Selection therefore matches complete font-definition CSS and custom source identity. An active custom variant may hydrate after the picker becomes visible; waiting for an attached active variant resolves that observed race. Native selection/repeat/restoration/repeat passed through MCP with 1/0/1/0 writes, with font size, line height and letter spacing preserved.
 
 Evidence: `.local/ui-audit/font-woff-preview.json`, `font-after-registration.json`, `font-source.json`, and `.local/reports/font-select-proof.json`. Subsequent end-to-end native acceptance passed: WOFF import/repeat 1/0, then managed-font-key selection/repeat/restoration/repeat 1/0/1/0. The source URL and byte hash survived independent reload. Evidence: `.local/reports/font-import-native-proof.json`.
+
+## Admin-access handoff inspection (2026-10-16)
+
+Dashboard site menu → Users exposes `.uiWindow[window-name="editors"]`,
+`.user:not(.editable)` member rows, `.email-printed` identities and
+`.user-role-button` controls. The current account's Admin control is disabled.
+The unsent invitation uses `.user.editable [contenteditable="true"]`, an Editor
+default, and an Invite submit button. Role options Admin/Editor/Viewer appear in
+`.menu-ui label[type="checkbox"] .checkbox-label` during the native press-menu.
+No primary-ownership transfer command appeared in these inspected menus.
+
+Cargo's current official FAQ prescribes Admin collaboration for client handoff;
+see [HANDOFF.md](HANDOFF.md) for account/subscription/domain distinctions and test
+boundaries. No live invitation or member-role change was submitted.
+
+The native unsent Admin invitation form was prepared with a reserved
+`example.invalid` address, then discarded by reloading the dashboard; membership
+was unchanged and browser writes were zero. Public UI source explains a 150ms
+menu pointer-up guard. It also establishes pending rows without a role button and
+display-name rows carrying email in `title`; these variants are fixture-tested.

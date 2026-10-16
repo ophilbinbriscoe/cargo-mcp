@@ -10,6 +10,8 @@ const schema = z.object({
   baseUrl:z.string().url(), pagePath:z.string(), workspaceRoot:z.string().default('.'),
   profile:z.string().regex(/^[a-zA-Z0-9_-]+$/).default('cargo'),
   bindingVersion:z.string().min(1), nativeTarget:z.string().regex(/^[a-zA-Z0-9_-]{1,80}$/).optional(), calibrated:z.boolean().default(false),
+  remoteTimeoutMs:z.number().int().min(1000).max(300000).default(45000),
+  operationTimeoutMs:z.number().int().min(1000).max(600000).default(180000),
   headless:z.boolean().default(true), timeoutMs:z.number().min(100).max(30000).default(5000),
   bindings:z.object({ ready:z.string(), pagePresent:z.string(), pageMissing:z.string(),
     fieldInventory:z.object({selector:z.string(), idAttribute:z.string()}).strict(),
