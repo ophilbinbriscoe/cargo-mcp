@@ -5799,7 +5799,7 @@
       ],
       "uiEvidence": [],
       "tool": "cargo_actions_apply",
-      "scope": "Typed contract implemented from observed UI; native acceptance pending.",
+      "scope": "Typed contract implemented from observed UI; native acceptance pending. Menu selection handles the observed macOS shortcut suffix, then waits for the requested page to leave editing mode. Preview uses the browser viewport; editor mobile simulation does not set the draft-preview viewport.",
       "evidence": "documented",
       "acceptance": [
         "identity",

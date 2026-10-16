@@ -284,7 +284,7 @@ A checked item means only its stated scope is implemented and verified. Document
 - [ ] `folders.remove` — Remove a folder while retaining sites. [DOC] · delete
 - [ ] `folders.public` — Enable or disable public folder viewing. [DOC] · publish
 - [x] `publishing.status` — Inspect draft and published state. [LIVE] Scope: Private-site indicator and editor publish-state readback only; no publication.
-- [ ] `publishing.preview` — Toggle visitor preview without publication. **IN PROGRESS** [DOC] Scope: Typed contract implemented from observed UI; native acceptance pending.
+- [ ] `publishing.preview` — Toggle visitor preview without publication. **IN PROGRESS** [DOC] Scope: Typed contract implemented from observed UI; native acceptance pending. Menu selection handles the observed macOS shortcut suffix, then waits for the requested page to leave editing mode. Preview uses the browser viewport; editor mobile simulation does not set the draft-preview viewport.
 - [ ] `publishing.publish` — Publish current draft changes. [UI] · publish
 - [ ] `publishing.visibility` — Set public private or password-protected access. [UI] · publish
 - [ ] `publishing.discard` — Discard unpublished changes. [DOC] · delete

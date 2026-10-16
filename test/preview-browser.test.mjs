@@ -1,0 +1,6 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {chromium} from 'playwright';import {NativeActions} from '../src/native-actions.mjs';
+for(const shortcut of ['', '<span class="shortcut">⌘＼</span>'])test('draft preview selects the semantic button with '+(shortcut?'a shortcut label':'a plain label'),async t=>{
+ const browser=await chromium.launch({headless:true});t.after(()=>browser.close());const page=await browser.newPage(),d=new NativeActions({});d.page=page;d.go=async()=>{};
+ await page.setContent(`<button tooltip="Preview Draft&lt;em&gt;⌘＼&lt;/em&gt;" onclick="document.querySelector('#menu').hidden=false">Menu</button><div id="menu" hidden><button onclick="document.querySelector('iframe').contentDocument.querySelector('.page').removeAttribute('editing')">Preview Draft${shortcut}</button><button onclick="throw Error('Wrong action')">Go to Site</button></div><iframe id="client-frame" srcdoc='<div class="page" id="P1" editing="true">Editable</div>'></iframe>`);
+ const result=await d.read({action:'publishing.preview',target:{pageId:'P1'}});assert.equal(result.preview,true);assert.equal(d.actions,0);assert.equal(await page.frameLocator('#client-frame').locator('.page').getAttribute('editing'),null);
+});

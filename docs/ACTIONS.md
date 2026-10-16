@@ -127,3 +127,9 @@ malformed attributes are not normalized. Declarations are conservative barriers.
 The same rule applies to initial expectations, pending-save recovery, three-way
 comparison, fresh preconditions and independent readback. Existing preservation
 failure latches are unaffected; this is not general HTML canonicalization.
+
+`publishing.preview` selects the native Preview Draft button, including the observed
+macOS keyboard-shortcut suffix in its accessible name, and verifies that the target
+page is no longer in editing mode. `mobile.preview` selects the editor simulation;
+it does not change the browser viewport used by Draft Preview. Responsive acceptance
+captures must set the dedicated browser's actual viewport separately.
