@@ -198,3 +198,41 @@ test('page HTML attribute-order recovery is a no-op and still preserves genuine 
  remote.value=remote.value.replace('Approved','Client');result=await runActions(config,file,{driver:new Code(remote)});assert.equal(result.preserved,1);assert.equal(result.browserWrites,0);
  row.value=row.value.replace('Approved','New local');await atomic(file,manifest([row]));result=await runActions(config,file,{driver:new Code(remote)});assert.equal(result.status,'conflict');assert.equal(result.browserWrites,0);
 });
+
+test('reviewed interrupted source resolution is audited, exact, zero-write and repeatable',async t=>{
+ const {config,file,root}=await setup(t),raw='<p>Words </p>',saved='<p>Words&nbsp;</p>',row={key:'source',action:'code.page_html',target:{pageId:'P1'},expected:'',value:raw},remote={value:'',interrupt:true};
+ class Normalizing extends Driver{async write(op,value){return super.write(op,saved);}}
+ await atomic(file,manifest([row]));assert.equal((await runActions(config,file,{driver:new Normalizing(remote)})).status,'blocked');
+ await atomic(file,manifest([{...row,expected:raw,value:saved}]));
+ const options={mode:'resolve',reason:'Reviewed native trailing-space serialization; all neighboring source matches.'};
+ let r=await runActions(config,file,{...options,driver:new Driver(remote)});assert.equal(r.resolved,1);assert.equal(r.browserWrites,0);
+ const report=JSON.parse(await readFile(path.join(root,r.report)));assert.equal(report.actions[0].resolution.pending.desired,raw);assert.equal(report.actions[0].resolution.pending.before,'');assert.equal(report.actions[0].resolution.reason,options.reason);
+ r=await runActions(config,file,{...options,driver:new Driver(remote)});assert.equal(r.unchanged,1);assert.equal(r.browserWrites,0);
+ remote.interrupt=false;await atomic(file,manifest([{...row,value:'<p>Next</p>'}]));r=await runActions(config,file,{driver:new Driver(remote)});assert.equal(r.updated,1);
+});
+
+test('reviewed resolution rejects stale desired values, exact-source differences, races and preservation failures',async t=>{
+ const {config,file,root}=await setup(t),remote={value:'Old',interrupt:true};
+ assert.equal((await runActions(config,file,{driver:new Driver(remote)})).status,'blocked');remote.value='Observed';
+ const options={mode:'resolve',reason:'Reviewed local report'};
+ for(const row of [{...op,expected:'Wrong',value:'Observed'},{...op,expected:'New',value:'Other observed value'},{...op,value:'Observed'}]){
+  await atomic(file,manifest([row]));const r=await runActions(config,file,{...options,driver:new Driver(remote)});assert.equal(r.status,'blocked');assert.equal(r.browserWrites,0);
+ }
+ await atomic(file,manifest([{...op,expected:'New',value:'Observed'}]));
+ const racing=new Driver(remote);let reads=0;racing.read=async()=>++reads===1?'Observed':'Changed';
+ assert.equal((await runActions(config,file,{...options,driver:racing})).status,'blocked');
+ const stateDir=path.join(root,'actions'),stateFile=path.join(stateDir,(await readdir(stateDir))[0]),state=JSON.parse(await readFile(stateFile));
+ assert.equal(state.fields[actionIdentity(op)].pending.desired,'New');
+ state.fields[actionIdentity(op)].pending.integrityFailure={message:'Neighbor changed'};await atomic(stateFile,state);
+ let r=await runActions(config,file,{...options,driver:new Driver(remote)});assert.equal(r.status,'blocked');assert.match(r.message,/preservation failure/);assert.equal(r.browserWrites,0);
+ await assert.rejects(runActions(config,file,{mode:'resolve',driver:new Driver(remote)}),/review reason/);
+});
+
+test('resolution never invents a pending journal or accepts HTML comparison normalization as review',async t=>{
+ const {config,file}=await setup(t),remote={value:'New'};await atomic(file,manifest([{...op,expected:'New'}]));
+ assert.equal((await runActions(config,file,{mode:'resolve',reason:'No pending record',driver:new Driver(remote)})).status,'blocked');
+ const row={key:'source',action:'code.page_html',target:{pageId:'P2'},expected:'',value:'<p id="a" class="b">Text</p>'};remote.value='';remote.interrupt=true;
+ await atomic(file,manifest([row]));await runActions(config,file,{driver:new Driver(remote)});
+ remote.value='<p class="b" id="a">Text</p>';await atomic(file,manifest([{...row,expected:row.value}]));
+ assert.equal((await runActions(config,file,{mode:'resolve',reason:'Must match exact observed bytes',driver:new Driver(remote)})).status,'blocked');
+});

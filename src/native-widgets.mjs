@@ -1,3 +1,4 @@
+import {marqueeSettingsContracts,readMarqueeSettings,writeMarqueeSettings} from './native-marquee.mjs';
 import {columnSlotTarget,evaluateComponentCodec} from './native-components.mjs';
 import {preservationError} from './errors.mjs';
 import {z} from 'zod';
@@ -12,7 +13,7 @@ export const widgetContracts={
  'clock.format':{target,value:clock.omit({timezone:true})},
  'marquee.create':{target,value:marquee,expected:marquee.nullable()},
  'marquee.content':{target,value:marquee.pick({text:true})},
- 'marquee.settings':{target,value:marquee.omit({text:true})}
+ ...marqueeSettingsContracts
 };
 // Native element names/attributes are observed in Cargo's public documentation.
 // This codec reads a detached source document, never mutates the live editor DOM.
@@ -25,21 +26,22 @@ export function widgetCodec({source,slot,action,value,variableCount=false}){
  let current=null;
  if(nodes.length){if(nodes.length!==1||nodes[0].nodeType!==Node.ELEMENT_NODE)throw new Error('Widget target contains other content');const el=nodes[0];
   if(kind==='clock'){if(el.tagName!=='DIGITAL-CLOCK')throw new Error('Target is not a native clock');attrs(el,['timezone','value','twentyfour-hour','pad-hour','style']);if(el.hasAttribute('style')&&el.getAttribute('style').replaceAll(' ','')!=='display:inline-block;')throw new Error('Custom clock styling is unsupported');if(el.childNodes.length)throw new Error('Clock source contains unexpected children');current={timezone:el.getAttribute('timezone'),format:el.getAttribute('value')??'{hour}:{minute}:{second}',twentyFourHour:bool(el,'twentyfour-hour'),padHour:bool(el,'pad-hour')};}
-  else{if(el.tagName!=='MARQUEE-SET')throw new Error('Target is not a native marquee');attrs(el,['direction','height','pointer-interaction']);const inners=el.querySelectorAll(':scope > marquee-inner');if(inners.length!==1||[...el.childNodes].some(n=>n!==inners[0]&&(n.nodeType!==Node.TEXT_NODE||n.textContent.trim())))throw new Error('Unsupported marquee content');const inner=inners[0];attrs(inner,['slot']);if(inner.getAttribute('slot')!=='contents'||[...inner.childNodes].some(n=>n.nodeType!==Node.TEXT_NODE))throw new Error('Marquee contains rich/media content; plain-text operation refused');current={text:inner.textContent,direction:el.getAttribute('direction')??'horizontal',height:el.getAttribute('height')??'70vh',interactive:bool(el,'pointer-interaction')};}
+  else{if(el.tagName!=='MARQUEE-SET')throw new Error('Target is not a native marquee');attrs(el,['direction','height','pointer-interaction','speed']);if(el.hasAttribute('speed')&&(!el.getAttribute('speed').trim()||!Number.isFinite(Number(el.getAttribute('speed')))))throw new Error('Invalid marquee speed');const inners=el.querySelectorAll(':scope > marquee-inner');if(inners.length!==1||[...el.childNodes].some(n=>n!==inners[0]&&(n.nodeType!==Node.TEXT_NODE||n.textContent.trim())))throw new Error('Unsupported marquee content');const inner=inners[0];attrs(inner,['slot']);if(inner.getAttribute('slot')!=='contents'||[...inner.childNodes].some(n=>n.nodeType!==Node.TEXT_NODE))throw new Error('Marquee contains rich/media content; plain-text operation refused');current={text:inner.textContent,direction:el.getAttribute('direction')??'horizontal',height:el.getAttribute('height')??'70vh',interactive:bool(el,'pointer-interaction'),...(el.hasAttribute('speed')?{speed:el.getAttribute('speed')}:{})};}
  }
  if(!current&&!action.endsWith('.create'))throw new Error('Native widget does not exist');
- const project=v=>v===null?null:action.endsWith('.create')?v:action==='clock.zone'?{timezone:v.timezone}:action==='clock.format'?{format:v.format,twentyFourHour:v.twentyFourHour,padHour:v.padHour}:action==='marquee.content'?{text:v.text}:{direction:v.direction,height:v.height,interactive:v.interactive};
+ const project=v=>v===null?null:action.endsWith('.create')?(kind==='marquee'?{text:v.text,direction:v.direction,height:v.height,interactive:v.interactive}:v):action==='clock.zone'?{timezone:v.timezone}:action==='clock.format'?{format:v.format,twentyFourHour:v.twentyFourHour,padHour:v.padHour}:action==='marquee.content'?{text:v.text}:{direction:v.direction,height:v.height,interactive:v.interactive};
  const signature=(()=>{const clone=body.cloneNode(true);clone.querySelectorAll('column-unit')[Number(slot)].replaceChildren(clone.ownerDocument.createTextNode('__WIDGET__'));return clone.innerHTML;})();
  if(value===undefined)return {value:project(current),signature};
  const desired={...current,...value},esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
- const html=kind==='clock'?`<digital-clock${desired.timezone===null?'':` timezone="${esc(desired.timezone)}"`} value="${esc(desired.format)}" twentyfour-hour="${desired.twentyFourHour}" pad-hour="${desired.padHour}" style="display: inline-block;"></digital-clock>`:`<marquee-set direction="${desired.direction}" height="${desired.height}" pointer-interaction="${desired.interactive}"><marquee-inner slot="contents">${esc(desired.text)}</marquee-inner></marquee-set>`;
+ const html=kind==='clock'?`<digital-clock${desired.timezone===null?'':` timezone="${esc(desired.timezone)}"`} value="${esc(desired.format)}" twentyfour-hour="${desired.twentyFourHour}" pad-hour="${desired.padHour}" style="display: inline-block;"></digital-clock>`:`<marquee-set direction="${desired.direction}" height="${desired.height}" pointer-interaction="${desired.interactive}"${desired.speed===undefined?'':` speed="${esc(desired.speed)}"`}><marquee-inner slot="contents">${esc(desired.text)}</marquee-inner></marquee-set>`;
  const matches=[...source.matchAll(/<column-unit\b[^>]*>([\s\S]*?)<\/column-unit\s*>/gi)].filter(m=>parse(m[0]).querySelector('column-unit')?.getAttribute('slot')===slot);if(matches.length!==1)throw new Error('Ambiguous Column source');const match=matches[0],start=match.index+match[0].indexOf('>')+1;
  return {value:project(current),signature,patched:source.slice(0,start)+html+source.slice(start+match[1].length)};
 }
 async function decode(d,source,op,value){return evaluateComponentCodec(d.page,widgetCodec,{source,slot:op.target.slot,action:op.action,value},op.target.componentId);}
 const code=op=>({action:'code.page_html',target:{pageId:op.target.pageId}});
-export async function readWidget(d,op){const result=await decode(d,await d.read(code(op)),op);return result.value===null?null:widgetContracts[op.action].value.parse(result.value);}
+export async function readWidget(d,op){if(op.action==='marquee.settings')return readMarqueeSettings(d,op);const result=await decode(d,await d.read(code(op)),op);return result.value===null?null:widgetContracts[op.action].value.parse(result.value);}
 export async function writeWidget(d,op,value){
+ if(op.action==='marquee.settings')return writeMarqueeSettings(d,op,value);
  const source=await d.read(code(op)),before=await decode(d,source,op,value);if(await d.read(code(op))!==source)throw new Error('Page changed before widget write');let saved;
  try{saved=await d.write(code(op),before.patched);}catch(e){if(e.message!=='Native code.page_html did not persist after independent reload')throw e;const writer=d.page,probe=await d.context.newPage();try{d.page=probe;saved=await d.read(code(op));}finally{d.page=writer;await probe.close();}}
  const after=await decode(d,saved,op);if(!equal(after.value,value)||!equal(after.signature,before.signature))throw preservationError('Widget semantic persistence or neighboring content verification failed');return after.value;

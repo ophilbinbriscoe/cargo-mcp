@@ -10,7 +10,7 @@ import { run } from './engine.mjs';
 import { compose, pullComposition } from './compose.mjs';
 import { registerCapabilities } from './capabilities.mjs';
 import { registerJobs } from './jobs.mjs';
-import { registerActions } from './actions.mjs';
+import { registerActions, registerActionResolution } from './actions.mjs';
 import { registerMedia } from './media.mjs';
 import { registerTreeCreation } from './native-tree.mjs';
 export function createServer(){
@@ -18,6 +18,7 @@ export function createServer(){
   registerCapabilities(server);
   registerJobs(server,loadConfig);
   registerActions(server);
+  registerActionResolution(server);
   registerTreeCreation(server,loadConfig);
   registerMedia(server,loadConfig);
   registerFiles(server,loadConfig);

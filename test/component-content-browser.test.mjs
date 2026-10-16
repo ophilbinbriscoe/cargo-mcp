@@ -66,3 +66,21 @@ test('Code View readback accepts attribute reordering but refuses changed text',
  assert.equal(await driver.write(op,source),'<p class="body" id="intro">Approved copy</p>');assert.equal(driver.actions,1);
  await page.evaluate(()=>window.tamper=true);await assert.rejects(()=>driver.write(op,source),/did not persist/);
 });
+
+test('marquee speed settings preserve rich content, links, media and unowned attributes',async t=>{
+ const inner='<marquee-set direction="horizontal" height="4rem" pointer-interaction="false" data-custom="retained"><marquee-inner slot="contents"><h2><a href="/page">Linked words</a></h2><media-item hash="A1"></media-item></marquee-inner></marquee-set>',d=await fixture(t,wrap(inner)),op={action:'marquee.settings',target,value:{speed:-2}};
+ assert.deepEqual(await readWidget(d,op),{speed:-10});await writeWidget(d,op,op.value);assert.deepEqual(await readWidget(d,op),{speed:-2});
+ assert.equal(d.source.replace(' speed="-2"',''),wrap(inner));
+ await writeWidget(d,op,{speed:0});assert.deepEqual(await readWidget(d,op),{speed:0});
+ await writeWidget(d,op,{speed:-10});assert.equal(d.source,wrap(inner));
+ d.write=async function(_,source){this.source=source.replace('Linked words','Changed words');return this.source;};
+ await assert.rejects(writeWidget(d,op,{speed:3}),error=>error.code==='NATIVE_PRESERVATION_FAILED');
+});
+
+test('marquee content edits retain signed speed and settings reject invalid or ambiguous values',async t=>{
+ const d=await fixture(t,wrap('<marquee-set direction="horizontal" height="4rem" pointer-interaction="false" speed="-2"><marquee-inner slot="contents">Original</marquee-inner></marquee-set>'));
+ await writeWidget(d,{action:'marquee.content',target},{text:'Changed'});assert.match(d.source,/speed="-2"/);assert.deepEqual(await readWidget(d,{action:'marquee.content',target}),{text:'Changed'});
+ const schema=widgetContracts['marquee.settings'].value;
+ for(const value of [{},{speed:101},{speed:NaN},{speed:Infinity},{script:'no'},{height:'bad" onclick="bad'}])assert.equal(schema.safeParse(value).success,false);
+ d.source=d.source.replace('speed="-2"','speed="NaN"');await assert.rejects(readWidget(d,{action:'marquee.settings',target,value:{speed:1}}),/numeric/);
+});

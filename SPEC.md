@@ -112,3 +112,13 @@ See [docs/VALIDATION.md](docs/VALIDATION.md) for measured live behavior and [doc
 ## Independence boundary
 
 This MCP is a standalone Cargo authoring vertical. Its runtime, action contracts, examples and tests must not import or depend on any particular site, content inventory, design system or repository layout. Project requirements may order the existing capability backlog, but project conversion, templates and assembly adapters belong outside this package. Native Cargo semantics and observed controls determine each implementation contract.
+
+### Explicit interrupted-save review
+
+`cargo_actions_resolve` is a zero-browser-write reconciliation operation. A reviewed
+manifest supplies the exact pending desired value as `expected` and the exact
+observed native value as `value`, with a required review reason. Two native reads
+must match the reviewed value. The prior journal is retained in an audit report;
+known preservation failures and stale reviews remain blocked. This resolves
+platform-normalized outcomes without editing journal files or relaxing ordinary
+comparison semantics. See `docs/ACTIONS.md` for the contract and limitations.

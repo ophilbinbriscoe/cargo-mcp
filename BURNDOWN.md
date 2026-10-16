@@ -12,6 +12,7 @@ A checked item means only its stated scope is implemented and verified. Document
 - [x] Survey authenticated dashboard/editor controls; retain [UI evidence](docs/UI-AUDIT.md).
 - [ ] Complete conditional/selection-dependent settings enumeration, including all Backdrop parameters and inaccessible subscription/account states.
 - [ ] Add complete native identity mappings for nested Sets/components and large virtualized page trees.
+- [x] Add audited zero-write interrupted-save resolution with exact reviewed values, fresh readback and preservation-failure refusal (native MCP and regression validated).
 - [x] Add durable background jobs with bounded progress, cancellation and checkpointed resume (fixture/MCP validated).
 - [ ] Exercise native media upload interruption and replacement identity before advertising media round trips.
 
@@ -196,7 +197,7 @@ A checked item means only its stated scope is implemented and verified. Document
 - [ ] `indexes.mobile` — Configure mobile index layout. [DOC]
 - [x] `marquee.create` — Wrap text or media in a marquee. [LIVE] Scope: Native plain-text marquee creation in an empty Column; legacy and explicit component-targeted multi-component background workflows passed creation and zero-write repeat. Runtime clones are excluded from saved-source ownership.
 - [x] `marquee.content` — Edit marquee content and links. [LIVE] Scope: Plain-text native marquee content update, preserving settings and neighbors; write/repeat/restore/repeat verified.
-- [x] `marquee.settings` — Configure marquee movement. [LIVE] Scope: Native horizontal marquee height and pointer interaction; write, journal recovery without another write, repeat, restoration and final zero-write repeat verified.
+- [x] `marquee.settings` — Configure marquee movement. [LIVE] Scope: Native horizontal marquee height, pointer interaction and signed speed in stable property subsets. Speed write/repeat/restore/repeat passed through durable MCP jobs; rich content, links, media, unowned attributes and neighboring Columns are preserved by the settings codec. Speed is bounded to -100…100 by the executor; rich-content authoring remains separate.
 - [ ] `marquee.preview` — Preview a marquee outside edit selection. [DOC]
 - [ ] `effects.rotation` — Set rotation and optional spinning. [DOC]
 - [ ] `effects.border` — Apply local border effect. [DOC]

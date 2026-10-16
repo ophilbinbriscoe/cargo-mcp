@@ -238,3 +238,29 @@ preservation and conflict, plus raw text/comments/declarations/duplicate attribu
 A Chromium Code View test accepts reordered attributes and rejects modified text.
 
 The page-source refinement passed the complete **148 unit / 71 Chromium** suite.
+
+## Reviewed save outcomes and native marquee speed
+
+The MCP now exposes `cargo_actions_resolve` for explicit, audited adoption of an
+interrupted save. Native acceptance reviewed a complete page source whose trailing
+space Cargo serialized as a non-breaking space. The tool matched the original
+pending desired value and two exact remote readbacks, recorded the prior journal
+and reason, and resolved it with **zero browser writes**. Ordinary source comparison
+was unchanged. Tests reject stale reviews, concurrent changes, missing journals
+and known preservation failures; repeated resolution is a zero-write no-op.
+Local report: `cfb1c895-ab83-4cff-860d-9ec3e99b566c.actions.json` (ignored).
+
+Native Marquee Settings and saved Code View confirmed the signed `speed` attribute
+and omitted default `-10`. Durable actual-MCP jobs changed -10 → -2, repeated,
+restored -10, repeated, then changed -2 and repeated again. Every repeat performed
+zero writes. The typed settings codec changes only requested attributes, preserving
+rich text, links, media and unowned settings; fixture tests also detect neighboring
+content corruption. Existing plain-text content edits retain custom speeds.
+Final live repeat job: `01d1c519bf527b9a18abc00a95ce97e826a47bdd` (ignored).
+
+Validation: **153 unit tests and 76 Chromium tests passed**. The transport test's
+expected tool inventory was updated for the new tool and its 38-test browser file
+rerun successfully; the final seven component-content checks also passed. The
+catalog remains 119/306 verified families: this extends an existing settings
+family and adds a runtime recovery tool. No client assembly is included in the
+package, and no publication or paid/account operation was performed.

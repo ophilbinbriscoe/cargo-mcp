@@ -144,3 +144,35 @@ The same boundary applies to HTML: the native image-zoom switch can add/remove
 Cargo's reserved `zoomable` media class. A whole-page HTML manifest must retain the
 reviewed native state before further source changes. Arbitrary class differences
 are not silently ignored by the page-source comparator.
+
+### Reviewed interrupted-save resolution
+
+`cargo_actions_resolve({manifest, reason})` adopts an explicitly reviewed native
+outcome into the local baseline with **zero browser writes**. Use the existing
+action manifest format: `expected` must exactly equal the interrupted operation's
+original desired value, and `value` must be the complete reviewed current value.
+A nonempty reason records what was checked and why the outcome is acceptable.
+Export/read the remote state and compare neighboring content before requesting it.
+
+Resolution requires an existing pending journal, two matching fresh native reads,
+and exact reviewed values (including HTML attribute order and whitespace). It
+records the prior pending state, observed value and reason in the report and a
+receipt in the local registry. Repeating the same resolved manifest is a no-op;
+remote drift still blocks it. Known preservation-failure latches cannot be cleared
+by this operation. Normal retries retain their original strict recovery rules.
+This operation is explicit local reconciliation, not a force-save, automatic
+normalization policy, or permission to overwrite native edits.
+
+`marquee.settings` accepts a nonempty, stable subset of `direction` (currently
+`"horizontal"`), `height` (CSS length), `interactive` (boolean), and `speed` (signed
+number). Speed uses Cargo's native units: negative moves left, positive right,
+zero stops movement, and an absent speed attribute reads as the native default
+`-10`. The contract bounds speed to -100…100; that is an executor limit, not a claim
+about Cargo's maximum. Native UI calibration confirmed -10 → -2 → -10 and its
+saved-source representation; MCP writes, restoration and zero-write repeats passed.
+
+Speed-only edits preserve rich content, links, media, custom attributes, other
+settings and neighboring Columns. Existing plain-text content edits retain speed.
+Rich-content authoring remains outside `marquee.content`'s plain-text contract.
+Keep a target's managed settings subset stable across recurring manifests, and
+review/adopt source changes if also managing that page through whole-source HTML.

@@ -4192,9 +4192,11 @@
       "sources": [
         "https://docs.cargo.site/marquee"
       ],
-      "uiEvidence": [],
+      "uiEvidence": [
+        "Native Marquee Settings speed scrubber and saved speed attribute calibrated at -10 and -2; reports retained locally, 2026-10-16."
+      ],
       "tool": "cargo_actions_apply",
-      "scope": "Native horizontal marquee height and pointer interaction; write, journal recovery without another write, repeat, restoration and final zero-write repeat verified.",
+      "scope": "Native horizontal marquee height, pointer interaction and signed speed in stable property subsets. Speed write/repeat/restore/repeat passed through durable MCP jobs; rich content, links, media, unowned attributes and neighboring Columns are preserved by the settings codec. Speed is bounded to -100\u2026100 by the executor; rich-content authoring remains separate.",
       "evidence": "live_verified",
       "acceptance": [
         "identity",

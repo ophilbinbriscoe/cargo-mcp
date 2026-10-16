@@ -22,6 +22,7 @@ const lines = [
   '- [x] Survey authenticated dashboard/editor controls; retain [UI evidence](docs/UI-AUDIT.md).',
   '- [ ] Complete conditional/selection-dependent settings enumeration, including all Backdrop parameters and inaccessible subscription/account states.',
   '- [ ] Add complete native identity mappings for nested Sets/components and large virtualized page trees.',
+  '- [x] Add audited zero-write interrupted-save resolution with exact reviewed values, fresh readback and preservation-failure refusal (native MCP and regression validated).',
   '- [x] Add durable background jobs with bounded progress, cancellation and checkpointed resume (fixture/MCP validated).',
   '- [ ] Exercise native media upload interruption and replacement identity before advertising media round trips.', ''
 ];
