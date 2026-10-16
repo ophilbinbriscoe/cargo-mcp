@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "pages": [{
+    "key": "rich-example",
+    "title": "Native rich-text example",
+    "columns": {"left": "", "right": "This neighboring column remains ordinary editable text."},
+    "richSlots": ["left"]
+  }]
+}

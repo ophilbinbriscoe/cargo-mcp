@@ -1,0 +1,24 @@
+{
+  "mode": "cargo",
+  "siteId": "example-site",
+  "baseUrl": "https://cargo.site",
+  "pagePath": "/",
+  "workspaceRoot": ".",
+  "profile": "cargo",
+  "bindingVersion": "cargo-scaffold-v1",
+  "calibrated": false,
+  "headless": true,
+  "timeoutMs": 5000,
+  "bindings": {
+    "ready": "UNIMPLEMENTED",
+    "pagePresent": "UNIMPLEMENTED",
+    "pageMissing": "UNIMPLEMENTED",
+    "fieldInventory": {
+      "selector": "UNIMPLEMENTED",
+      "idAttribute": "UNIMPLEMENTED"
+    },
+    "createPage": [],
+    "save": [],
+    "fields": {}
+  }
+}

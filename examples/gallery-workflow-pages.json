@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "pages": [{
+    "key": "gallery-example",
+    "title": "Native gallery example",
+    "columns": {"left": "", "right": "This neighboring column remains ordinary editable text."},
+    "gallerySlots": ["left"]
+  }]
+}

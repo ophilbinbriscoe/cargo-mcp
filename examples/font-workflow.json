@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "fonts": "examples/font-workflow-fonts.json",
+  "actions": "examples/font-workflow-actions.json"
+}

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "pages": [
+    {
+      "key": "about-intro",
+      "title": "About intro",
+      "columns": {
+        "left": "Replace with approved page copy.",
+        "right": "Replace with approved supporting copy."
+      }
+    }
+  ]
+}

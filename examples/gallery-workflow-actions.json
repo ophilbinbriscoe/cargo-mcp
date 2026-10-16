@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "actions": [{
+    "key": "gallery-example-create",
+    "action": "galleries.create",
+    "target": {"pageKey": "gallery-example", "slot": "0"},
+    "expected": null,
+    "value": {"type": "grid", "assetKeys": ["gallery-green", "gallery-lavender"]}
+  }]
+}

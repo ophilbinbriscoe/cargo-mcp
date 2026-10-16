@@ -1,0 +1,14 @@
+{
+  "mode":"fixture","siteId":"demo","baseUrl":"http://127.0.0.1:54189","pagePath":"/editor/{{pageId}}","workspaceRoot":".","profile":"fixture","bindingVersion":"fixture-v1","calibrated":true,"headless":true,"timeoutMs":5000,
+  "bindings":{
+    "ready":"#editor-ready","pagePresent":"#page-present","pageMissing":"#page-missing",
+    "fieldInventory":{"selector":"[data-field-id]","idAttribute":"data-field-id"},
+    "createPage":[{"action":"click","selector":"#create-page"}],
+    "save":[{"action":"click","selector":"#save"},{"action":"wait","selector":"#save-status[data-saved=true]"}],
+    "fields":{
+      "text":{"read":{"selector":"[data-value=\"{{fieldId}}\"]","format":"text"},"write":[{"action":"fill","selector":"#field-id","value":"{{fieldId}}"},{"action":"select","selector":"#field-type","value":"text"},{"action":"fill","selector":"#field-value"},{"action":"click","selector":"#apply-field"}]},
+      "columns":{"read":{"selector":"[data-value=\"{{fieldId}}\"]","format":"json"},"write":[{"action":"fill","selector":"#field-id","value":"{{fieldId}}"},{"action":"select","selector":"#field-type","value":"columns"},{"action":"fill","selector":"#field-value"},{"action":"click","selector":"#apply-field"}]},
+      "image":{"read":{"selector":"[data-value=\"{{fieldId}}\"]","format":"json"},"write":[{"action":"fill","selector":"#field-id","value":"{{fieldId}}"},{"action":"select","selector":"#field-type","value":"image"},{"action":"upload","selector":"#field-file"},{"action":"fill","selector":"#field-alt","value":"{{alt}}"},{"action":"click","selector":"#apply-field"}]}
+    }
+  }
+}

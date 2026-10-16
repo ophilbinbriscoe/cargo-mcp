@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "composition": "examples/rich-workflow-pages.json",
+  "actions": "examples/rich-workflow-actions.json"
+}

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "actions": [
+    {
+      "key": "workflow-example-tags",
+      "action": "pages.tags",
+      "target": {
+        "pageKey": "workflow-example"
+      },
+      "expected": [],
+      "value": [
+        "mcp-example"
+      ]
+    },
+    {
+      "key": "workflow-image-alt",
+      "action": "images.alt",
+      "target": {
+        "pageKey": "workflow-example",
+        "assetKey": "workflow-example-image"
+      },
+      "expected": "",
+      "value": "A simple calibration illustration"
+    }
+  ]
+}

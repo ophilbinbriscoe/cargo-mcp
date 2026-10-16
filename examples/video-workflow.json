@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "files": "examples/video.files.json",
+  "actions": "examples/video.actions.json"
+}

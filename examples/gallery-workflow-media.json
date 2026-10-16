@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "images": [
+    {"key": "gallery-green", "path": "examples/assets/gallery-green.svg", "placement": "library", "target": {"pageKey": "gallery-example"}},
+    {"key": "gallery-lavender", "path": "examples/assets/gallery-lavender.svg", "placement": "library", "target": {"pageKey": "gallery-example"}}
+  ]
+}

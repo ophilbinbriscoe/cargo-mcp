@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "actions": [{
+    "key": "inspect-fonts",
+    "action": "fonts.list",
+    "target": {"styleId": "bodycopy"}
+  }]
+}

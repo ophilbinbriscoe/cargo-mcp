@@ -1,0 +1,1 @@
+{"version":1,"siteId":"demo","pages":[{"id":"home","fields":[{"id":"intro","type":"text","value":"Editable example text."},{"id":"intro-layout","type":"columns","value":{"widths":[1,1],"mobileStack":true}},{"id":"portrait","type":"image","value":{"path":"examples/sample.svg","alt":"A simple test illustration"}}]}]}

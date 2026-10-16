@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "images": [{
+    "key": "workflow-example-image",
+    "path": "examples/sample.svg",
+    "target": {"pageKey": "workflow-example", "slot": "0"}
+  }]
+}

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "pages": [{
+    "key": "workflow-example",
+    "title": "MCP workflow example",
+    "columns": {"left": "", "right": "Example text for the private calibration page."},
+    "mediaSlots": ["left"]
+  }]
+}

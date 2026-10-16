@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "actions": [
+    {
+      "key": "intro-columns",
+      "action": "columns.create",
+      "target": { "pageKey": "component-example", "componentId": "intro-columns" },
+      "expected": null,
+      "value": { "count": 2, "gutter": 2 }
+    },
+    {
+      "key": "detail-columns",
+      "action": "columns.create",
+      "target": { "pageKey": "component-example", "componentId": "detail-columns" },
+      "expected": null,
+      "value": { "count": 3, "gutter": 1 }
+    },
+    {
+      "key": "intro-copy",
+      "action": "text.rich_edit",
+      "target": { "pageKey": "component-example", "componentId": "intro-columns", "slot": "0" },
+      "expected": { "paragraphs": [{ "runs": [{ "text": "\n" }] }] },
+      "value": { "paragraphs": [{ "runs": [{ "text": "An independent native component", "bold": true }] }] }
+    },
+    {
+      "key": "detail-copy",
+      "action": "text.rich_edit",
+      "target": { "pageKey": "component-example", "componentId": "detail-columns", "slot": "2" },
+      "expected": { "paragraphs": [{ "runs": [{ "text": "\n" }] }] },
+      "value": { "paragraphs": [{ "runs": [{ "text": "Editable text in a separate three-column component." }] }] }
+    }
+  ]
+}

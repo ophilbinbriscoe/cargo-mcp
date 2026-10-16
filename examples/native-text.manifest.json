@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "pages": [{
+    "id": "REPLACE_WITH_OBSERVED_CARGO_PAGE_ID",
+    "fields": [{ "id": "left", "type": "text", "value": "Replace with the current native column text for first adoption." }]
+  }]
+}

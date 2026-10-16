@@ -1,0 +1,21 @@
+import {NativeActions} from './native-actions.mjs';
+import {preservationError} from './errors.mjs';
+import {equal} from './model.mjs';
+export const nativeStylePattern=/^(bodycopy|h[12]|\.[A-Za-z_][A-Za-z0-9_-]{0,79})$/;
+export function styleCssSignature({source,omit,only}){
+ const sheet=new CSSStyleSheet();sheet.replaceSync(source);
+ const id=omit||only,pattern=id?.startsWith('.')?'\\.'+id.slice(1):'(?<![A-Za-z0-9_.#-])'+id,match=id?new RegExp(pattern+'(?![A-Za-z0-9_-])','g'):null;
+ const walk=rules=>[...rules].flatMap(rule=>{if(rule.selectorText){const selectors=rule.selectorText.split(',').map(s=>s.trim()).filter(s=>{if(!match)return true;match.lastIndex=0;const matched=match.test(s);return only?matched:!matched;}).map(s=>only?s.replace(match,'.MANAGED_STYLE'):s);if(only)rule.style.removeProperty('--text-style');return selectors.length?[{selector:selectors.join(', '),style:rule.style.cssText}]:[];}if(rule.cssRules){const children=walk(rule.cssRules);return children.length?[{header:rule.cssText.slice(0,rule.cssText.indexOf('{')).trim(),children}]:[];}return only?[]:[{text:rule.cssText}];});return walk(sheet.cssRules);
+}
+export class NativeStyles extends NativeActions{
+ async styleInventory(){await this.panel('Text Styles',this.homeId);const select=this.page.locator('.uiWindow[window-name="text-styles"] select[name="current_text_style_menu_tag"]');await select.waitFor();const rows=await select.locator('option').evaluateAll(es=>es.filter(e=>e.value!=='add_new').map(e=>({id:e.value,name:e.textContent.trim()})));if(rows.length>500||new Set(rows.map(r=>r.id)).size!==rows.length||rows.some(r=>!nativeStylePattern.test(r.id)))throw new Error('Unsupported native text-style inventory');return rows;}
+ async createStyle(name,{beforeSubmit,capture,sourceStyleId}){
+  const before=await this.styleInventory();if(before.some(r=>r.name===name))throw new Error('Requested native style name already exists');if(sourceStyleId&&!before.some(r=>r.id===sourceStyleId))throw new Error('Duplicate source style is missing');const css=await this.read({action:'code.site_css',target:{}}),signature=await this.page.evaluate(styleCssSignature,{source:css}),sourceSignature=sourceStyleId?await this.page.evaluate(styleCssSignature,{source:css,only:sourceStyleId}):undefined;
+  await this.styleInventory();const panel=this.page.locator('.uiWindow[window-name="text-styles"]');if(sourceStyleId){await panel.locator('select[name="current_text_style_menu_tag"]').selectOption(sourceStyleId);await panel.locator('button.more-button').click();await this.page.getByText('Duplicate',{exact:true}).click();}else await panel.locator('select[name="current_text_style_menu_tag"]').selectOption('add_new');const input=panel.locator('input[name="new_text_style_name"]');await input.waitFor();await input.fill(name);await beforeSubmit({before,signature,...(sourceStyleId?{sourceSignature}: {})});this.actions++;await panel.getByRole('button',{name:'OK',exact:true}).click();
+  const select=panel.locator('select[name="current_text_style_menu_tag"]');await select.waitFor();const id=await select.inputValue();if(!id.startsWith('.')||!nativeStylePattern.test(id)||before.some(r=>r.id===id))throw new Error('Created text-style identity was not captured safely');await capture(id);
+ }
+ async verifyStyle(entry){const writer=this.page,probe=await this.context.newPage();try{this.page=probe;const inventory=await this.styleInventory(),row=inventory.find(r=>r.id===entry.id);if(!row)throw new Error('Captured native text style is missing');if(entry.status!=='verified'){if(row.name!==entry.name)throw preservationError('Created native style name differs from the requested name');
+  for(const old of entry.before??[])if(!inventory.some(r=>equal(r,old)))throw preservationError('Text-style creation changed existing style identities or names');
+  const source=await this.read({action:'code.site_css',target:{}}),signature=await this.page.evaluate(styleCssSignature,{source,omit:entry.id});if(!equal(entry.signature,signature))throw preservationError('Text-style creation changed unrelated stylesheet rules');if(entry.sourceStyleId&&!equal(entry.sourceSignature,await this.page.evaluate(styleCssSignature,{source,only:entry.id})))throw preservationError('Native duplicate did not retain the source style rules');
+ }return row;}finally{this.page=writer;await probe.close();}}
+}

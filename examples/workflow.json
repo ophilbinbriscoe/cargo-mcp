@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "composition": "examples/workflow-pages.json",
+  "media": "examples/workflow-media.json",
+  "actions": "examples/workflow-actions.json"
+}

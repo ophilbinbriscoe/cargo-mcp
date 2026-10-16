@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "fonts": [{
+    "key": "original-fixture",
+    "path": "test/fixtures/mcp-fixture.woff",
+    "styleId": "bodycopy"
+  }]
+}

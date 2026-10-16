@@ -1,0 +1,312 @@
+{
+  "capturedAt": "2026-10-16T00:14:36.406Z",
+  "root": "https://docs.cargo.site",
+  "routes": [
+    {
+      "url": "https://docs.cargo.site/",
+      "title": "Cargo 3 Docs",
+      "sha256": "a6277576dfc2f781efec2034a551cab2336f2562831d1844a098a0d533df7752",
+      "characters": 892
+    },
+    {
+      "url": "https://docs.cargo.site/account-settings",
+      "title": "Account Settings \u2014 Cargo 3 Docs",
+      "sha256": "5e81839c90dee1dd1e9d31e931bc03772b2bb703ab173e6d36d1bc5ebdcd55b1",
+      "characters": 385
+    },
+    {
+      "url": "https://docs.cargo.site/adding-fonts",
+      "title": "Adding Fonts \u2014 Cargo 3 Docs",
+      "sha256": "d13acde63dd44750d5cace5e7430bfc14fdcda3685339ff16c64eb5640ce97fc",
+      "characters": 859
+    },
+    {
+      "url": "https://docs.cargo.site/adding-google-analytics",
+      "title": "Adding Google Analytics \u2014 Cargo 3 Docs",
+      "sha256": "2810201a62d5a10164d1446c1779e22860b165b5ac52dd403e3e6bc04508a0a6",
+      "characters": 754
+    },
+    {
+      "url": "https://docs.cargo.site/audio-video",
+      "title": "Audio & Video \u2014 Cargo 3 Docs",
+      "sha256": "0368dcd1d688390d635fd573f5b9609a6ffbce8b12e9dbeb5c19af12bdde3f84",
+      "characters": 3333
+    },
+    {
+      "url": "https://docs.cargo.site/backdrops",
+      "title": "Backdrops \u2014 Cargo 3 Docs",
+      "sha256": "3a5d6acf99a43faf129749f8770cf905d9f4d563944365790147d85eb1a2ba7b",
+      "characters": 3257
+    },
+    {
+      "url": "https://docs.cargo.site/browser-support",
+      "title": "Browser Support \u2014 Cargo 3 Docs",
+      "sha256": "e19efa2a2ddc629de071cce56bd61fc2983ea3360d8f2697022a9db754a2cc8f",
+      "characters": 676
+    },
+    {
+      "url": "https://docs.cargo.site/buying-a-domain-from-cargo",
+      "title": "Buying a domain from Cargo \u2014 Cargo 3 Docs",
+      "sha256": "b076da4353e458177bd7e917d4d3abe89204e3a711dace68f4ae60dbdec287d8",
+      "characters": 703
+    },
+    {
+      "url": "https://docs.cargo.site/clock",
+      "title": "Clock \u2014 Cargo 3 Docs",
+      "sha256": "46dfe681a0e132d71efd916edfddc6d371d5263982e71244b695d79762ec29e5",
+      "characters": 4550
+    },
+    {
+      "url": "https://docs.cargo.site/collaborating",
+      "title": "Collaborating \u2014 Cargo 3 Docs",
+      "sha256": "7743003381efb11fbb54eb2be95cc62f720866b5b79c12ff84315bc5afcbfcdf",
+      "characters": 1634
+    },
+    {
+      "url": "https://docs.cargo.site/columns",
+      "title": "Columns \u2014 Cargo 3 Docs",
+      "sha256": "27525484b971e5b8537ca853f11999cff453c815296e26ea1c3b6152d75362d2",
+      "characters": 1770
+    },
+    {
+      "url": "https://docs.cargo.site/commerce",
+      "title": "Commerce \u2014 Cargo 3 Docs",
+      "sha256": "bdc1f5a29a2e147d6e65500611d735eb6f5c524daaa7f5c9572e2c2040b101d9",
+      "characters": 8989
+    },
+    {
+      "url": "https://docs.cargo.site/contact-form",
+      "title": "Cargo 3 Docs",
+      "sha256": "a6277576dfc2f781efec2034a551cab2336f2562831d1844a098a0d533df7752",
+      "characters": 892
+    },
+    {
+      "url": "https://docs.cargo.site/css-and-html",
+      "title": "CSS and HTML \u2014 Cargo 3 Docs",
+      "sha256": "51e87d1f9ab7657595880da055e64d7b6b8369495881b9697f3668c7215c8c70",
+      "characters": 1879
+    },
+    {
+      "url": "https://docs.cargo.site/dns-editing",
+      "title": "DNS Editing \u2014 Cargo 3 Docs",
+      "sha256": "0c41da0301a4cfbe619dbd0d4f8e3c1c5a9e6b6bac793fcbd5fca2e95bbb44a2",
+      "characters": 1213
+    },
+    {
+      "url": "https://docs.cargo.site/domain-configuration-service",
+      "title": "Domain Configuration Service \u2014 Cargo 3 Docs",
+      "sha256": "f52866121540f6026aabd8654436400f97197a9040e812cf674dc4a18b5d12d8",
+      "characters": 746
+    },
+    {
+      "url": "https://docs.cargo.site/domains-purchased-elsewhere",
+      "title": "Domains purchased elsewhere \u2014 Cargo 3 Docs",
+      "sha256": "cdbe41283744cbbcab1b510b59b508c3a28759b3d6b53078b97af00fcb41648b",
+      "characters": 1594
+    },
+    {
+      "url": "https://docs.cargo.site/editing-publishing",
+      "title": "Editing & Publishing \u2014 Cargo 3 Docs",
+      "sha256": "03d6c52806ded9d5820e1c9b9fe39965b6055880c59d15f46d22f5073f3c6fae",
+      "characters": 2063
+    },
+    {
+      "url": "https://docs.cargo.site/effects",
+      "title": "Effects \u2014 Cargo 3 Docs",
+      "sha256": "09af71fc3ec3c42618a320926d90e5d7d1a0923fb3187a884d0282faf48b95c6",
+      "characters": 1860
+    },
+    {
+      "url": "https://docs.cargo.site/files",
+      "title": "Files \u2014 Cargo 3 Docs",
+      "sha256": "7e75d2aa647d90f6da8426265812286c34401487a19816516f4b2e774ed62708",
+      "characters": 734
+    },
+    {
+      "url": "https://docs.cargo.site/galleries",
+      "title": "Galleries \u2014 Cargo 3 Docs",
+      "sha256": "6abbed7c88b2d449367f7366f79c0b55b219b0fb10eef327f5439cd55e812db9",
+      "characters": 4382
+    },
+    {
+      "url": "https://docs.cargo.site/home-1",
+      "title": "Cargo 3 Docs",
+      "sha256": "a6277576dfc2f781efec2034a551cab2336f2562831d1844a098a0d533df7752",
+      "characters": 892
+    },
+    {
+      "url": "https://docs.cargo.site/images",
+      "title": "Images \u2014 Cargo 3 Docs",
+      "sha256": "71616ac6c153a8a900b0b9fe32f4d194f632d3ce0b68f1fdfabe4342bd037de9",
+      "characters": 6872
+    },
+    {
+      "url": "https://docs.cargo.site/layering-effects",
+      "title": "Layering Effects \u2014 Cargo 3 Docs",
+      "sha256": "b95c651e1f11574a5424407d1e77b3f1def6fb04aaf35c27135e7fd1d3730dd9",
+      "characters": 920
+    },
+    {
+      "url": "https://docs.cargo.site/linking",
+      "title": "Linking \u2014 Cargo 3 Docs",
+      "sha256": "daf7967007d7e0c0df4cbae2a2c0c25c8b5df4ff83f135d7951a8ada9c575203",
+      "characters": 2850
+    },
+    {
+      "url": "https://docs.cargo.site/managing-sites",
+      "title": "Managing Sites \u2014 Cargo 3 Docs",
+      "sha256": "3b99995c2cab129fc774ba9f4a368547550a432b56a2db7f61b2b5921add00ae",
+      "characters": 2205
+    },
+    {
+      "url": "https://docs.cargo.site/marquee",
+      "title": "Marquee \u2014 Cargo 3 Docs",
+      "sha256": "c831699896e1777b3920e33eb83e556a49a5b2461c621f047a899030181444af",
+      "characters": 568
+    },
+    {
+      "url": "https://docs.cargo.site/mobile",
+      "title": "Mobile \u2014 Cargo 3 Docs",
+      "sha256": "9cee002ae41474f80fd09f2e417732940252d2dc7d5a7d2b6d504b9da1f911cc",
+      "characters": 2054
+    },
+    {
+      "url": "https://docs.cargo.site/moving-from-cargo-2-to-3",
+      "title": "Moving from Cargo 2 to 3 \u2014 Cargo 3 Docs",
+      "sha256": "78c7c90540794a230ea90bec855e1e4cad5f896e4bdbfa56606de2002fabae64",
+      "characters": 2147
+    },
+    {
+      "url": "https://docs.cargo.site/overlays",
+      "title": "Overlays \u2014 Cargo 3 Docs",
+      "sha256": "320caab06ba9f9f264a8af07c899da5fb45702f37f134eca66787072affd5f58",
+      "characters": 2512
+    },
+    {
+      "url": "https://docs.cargo.site/page-options",
+      "title": "Page Options \u2014 Cargo 3 Docs",
+      "sha256": "d5483855ac704819d87b82b2a706773718fb9c13908247228ba40ba994fb4127",
+      "characters": 689
+    },
+    {
+      "url": "https://docs.cargo.site/pages-and-sets",
+      "title": "Pages and Sets \u2014 Cargo 3 Docs",
+      "sha256": "1c0697f9dde142db9ee9f52c4929424e266f31aa1ac63f6a7be9244b3532ec51",
+      "characters": 5773
+    },
+    {
+      "url": "https://docs.cargo.site/pinning",
+      "title": "Pinning \u2014 Cargo 3 Docs",
+      "sha256": "734217102b873277a76ef9b4a4203811d08f83ec7ff4f7e8adc7200857676134",
+      "characters": 2869
+    },
+    {
+      "url": "https://docs.cargo.site/quick-view",
+      "title": "Quick View \u2014 Cargo 3 Docs",
+      "sha256": "6c9300b5d54cdbc6b24f6632aeeeec8b9853294a2c6e767c1609da41bc9eb698",
+      "characters": 1434
+    },
+    {
+      "url": "https://docs.cargo.site/rates-services",
+      "title": "Rates & Services \u2014 Cargo 3 Docs",
+      "sha256": "9dc30eb2e9f4a535cff26628f655ea6065d908da16e8043e10af6a149fd9db8f",
+      "characters": 1419
+    },
+    {
+      "url": "https://docs.cargo.site/scroll-animation",
+      "title": "Scroll Animation \u2014 Cargo 3 Docs",
+      "sha256": "26534d7ba1c205bacc4a4138d65795f4d1c5caa6905b0c3d3f3a9230e6036454",
+      "characters": 2209
+    },
+    {
+      "url": "https://docs.cargo.site/setup-email-with-a-domain",
+      "title": "Setup Email with a Domain \u2014 Cargo 3 Docs",
+      "sha256": "6755f76c8b007fdf32564598ddc6e96af03b269affb62dbaf6456c60e117a461",
+      "characters": 757
+    },
+    {
+      "url": "https://docs.cargo.site/site-and-page-layout",
+      "title": "Site and Page Layout \u2014 Cargo 3 Docs",
+      "sha256": "0ba20d9a50a1cf5147c3c695e684e7d81f8f66f6f30f92e528112a4c90809314",
+      "characters": 7543
+    },
+    {
+      "url": "https://docs.cargo.site/site-menu",
+      "title": "Site Menu \u2014 Cargo 3 Docs",
+      "sha256": "c19c29ad911b7450d912300ed9a2d036dd10d3733227eac5b2971bcf62830b44",
+      "characters": 1153
+    },
+    {
+      "url": "https://docs.cargo.site/social-sharing-seo",
+      "title": "Social Sharing & SEO \u2014 Cargo 3 Docs",
+      "sha256": "0ce529a313aed6f5bc3056eaae0553e923e7cc6cb432e89e037b1a9b590de045",
+      "characters": 2561
+    },
+    {
+      "url": "https://docs.cargo.site/tags",
+      "title": "Tags \u2014 Cargo 3 Docs",
+      "sha256": "6c0a300af93c56001ad6f364d41bd56e641813d69624c0e5c93b6e3edea048b7",
+      "characters": 1117
+    },
+    {
+      "url": "https://docs.cargo.site/text-styles",
+      "title": "Text Styles \u2014 Cargo 3 Docs",
+      "sha256": "8f567caf35c9c6476f36513f3d76de1c5b624bac79baf8038e9945b5c508f4be",
+      "characters": 4356
+    },
+    {
+      "url": "https://docs.cargo.site/third-party-embeds",
+      "title": "Third-party embeds \u2014 Cargo 3 Docs",
+      "sha256": "07190fcb7d184099004c12cda7acd2d20cc497cb19ba5c41c6c7ee98f7f6956c",
+      "characters": 279
+    },
+    {
+      "url": "https://docs.cargo.site/thumbnail-index",
+      "title": "Thumbnail Index \u2014 Cargo 3 Docs",
+      "sha256": "77d7e52235d9370e5c0c75648a52d78de2afa260f8f482c4675ba6c540eb754d",
+      "characters": 1876
+    },
+    {
+      "url": "https://docs.cargo.site/using-subdomains",
+      "title": "Using Subdomains \u2014 Cargo 3 Docs",
+      "sha256": "5532632e8c3db32cdc49a462308b01e8702020c267b5bf3192775091064897d8",
+      "characters": 709
+    }
+  ],
+  "unreadableRoutes": [
+    {
+      "url": "https://docs.cargo.site/adding-a-product",
+      "error": "No article content captured"
+    },
+    {
+      "url": "https://docs.cargo.site/adding-a-digital-product",
+      "error": "No article content captured"
+    },
+    {
+      "url": "https://docs.cargo.site/putting-a-product-on-your-site",
+      "error": "No article content captured"
+    },
+    {
+      "url": "https://docs.cargo.site/creating-product-variants",
+      "error": "No article content captured"
+    },
+    {
+      "url": "https://docs.cargo.site/adding-a-cart-button-to-your-site",
+      "error": "No article content captured"
+    },
+    {
+      "url": "https://docs.cargo.site/taxes",
+      "error": "No article content captured"
+    },
+    {
+      "url": "https://docs.cargo.site/shipping",
+      "error": "No article content captured"
+    }
+  ],
+  "notes": [
+    "Raw documentation text is retained only in .local/documentation/scrape.json.",
+    "Seven commerce section routes rendered no article; their topics are present on /commerce.",
+    "/contact-form returned the home article; use /linking for documented Contact Form behavior.",
+    "/ and /home-1 are duplicate home content."
+  ]
+}

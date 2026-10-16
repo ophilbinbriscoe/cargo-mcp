@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "files": [{"key": "original-video", "path": "test/fixtures/mcp-video.mp4"}]
+}

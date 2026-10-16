@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "actions": [{
+    "key": "rich-example-copy",
+    "action": "text.rich_edit",
+    "target": {"pageKey": "rich-example", "slot": "0"},
+    "expected": {"paragraphs": [{"runs": []}]},
+    "value": {"paragraphs": [
+      {"runs": [{"text": "Native editable text", "bold": true}, {"text": " with ordinary paragraph flow."}]},
+      {"runs": [{"text": "Example link", "link": {"href": "https://example.com/", "newTab": true}}]}
+    ]}
+  }]
+}

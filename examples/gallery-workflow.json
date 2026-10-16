@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "composition": "examples/gallery-workflow-pages.json",
+  "media": "examples/gallery-workflow-media.json",
+  "actions": "examples/gallery-workflow-actions.json"
+}

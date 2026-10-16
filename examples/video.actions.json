@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "siteId": "example-site",
+  "actions": [
+    {
+      "key": "video-layout",
+      "action": "columns.create",
+      "target": {"pageKey": "video-example", "componentId": "video-columns"},
+      "expected": null,
+      "value": {"count": 2, "gutter": 1}
+    },
+    {
+      "key": "video-player",
+      "action": "video.insert",
+      "target": {"pageKey": "video-example", "componentId": "video-columns", "slot": "0"},
+      "expected": null,
+      "value": {"fileKey": "original-video"}
+    },
+    {
+      "key": "video-playback",
+      "action": "video.settings",
+      "target": {"pageKey": "video-example", "componentId": "video-columns", "slot": "0"},
+      "expected": {"autoplay": false, "muted": true, "loop": false},
+      "value": {"autoplay": true, "muted": true, "loop": true}
+    },
+    {
+      "key": "video-readback",
+      "action": "video.read",
+      "target": {"pageKey": "video-example", "componentId": "video-columns", "slot": "0"}
+    }
+  ]
+}
