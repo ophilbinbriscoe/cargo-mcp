@@ -183,3 +183,8 @@ node scripts/render-burndown.mjs
 ```
 
 The crawler follows same-origin public documentation links and saves raw text/indexes only under ignored `.local/documentation/`. It exits nonzero when extraction gaps remain, preserving successful results. The checked-in [source index](docs/SOURCES.json) records the reviewed crawl's URLs, hashes and gaps; update it and catalog evidence after reviewing a fresh crawl. Raw source text is not committed. Conditional controls and unvisited subscription states remain explicit coverage gaps, not claims of exhaustive native support.
+
+Title preconditions preserve the exact native string, including spaces in Cargo's
+initial template title. Validation rejects a whitespace-only desired title without
+trimming observed or requested values; concurrent whitespace edits remain visible
+to reconciliation.

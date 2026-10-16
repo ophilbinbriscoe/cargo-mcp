@@ -58,6 +58,16 @@ test('default layout aliases share ownership across selected pages while local s
  assert.equal(parseActions(manifest([{...width,target:{pageId:'P1',scope:'local'}},{...width,key:'b',target:{pageId:'P2',scope:'local'}}])).actions.length,2);
  assert.throws(()=>parseActions(manifest([{key:'site',action:'sites.rename',value:{name:'A'}},{key:'seo',action:'seo.title',value:{name:'B'}}])),/Duplicate/);
 });
+test('site title preconditions retain whitespace and still detect concurrent edits',async t=>{
+ const {config,file}=await setup(t),remote={value:{name:'Template copy '}};
+ const title={key:'title',action:'seo.title',value:{name:'New title'},expected:{name:'Template copy '}};
+ assert.equal(parseActions(manifest([title])).actions[0].expected.name,'Template copy ');
+ assert.throws(()=>parseActions(manifest([{...title,value:{name:'   '}}])));
+ await atomic(file,manifest([title]));let r=await runActions(config,file,{driver:new Driver(remote)});assert.equal(r.updated,1);
+ r=await runActions(config,file,{driver:new Driver(remote)});assert.equal(r.unchanged,1);assert.equal(r.browserWrites,0);
+ remote.value={name:'New title '};r=await runActions(config,file,{driver:new Driver(remote)});assert.equal(r.preserved,1);assert.equal(r.browserWrites,0);
+ await atomic(file,manifest([{...title,action:'sites.rename',value:{name:'Another title'}}]));r=await runActions(config,file,{driver:new Driver(remote)});assert.equal(r.conflicts,1);assert.equal(r.browserWrites,0);
+});
 test('site title aliases preserve the same common ancestor across separate manifests',async t=>{
  const {config,file}=await setup(t),remote={value:{name:'Original'}};
  await atomic(file,manifest([{key:'site',action:'sites.rename',value:{name:'Original'}}]));assert.equal((await runActions(config,file,{driver:new Driver(remote)})).unchanged,1);

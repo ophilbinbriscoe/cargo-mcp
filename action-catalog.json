@@ -145,7 +145,7 @@
         }
       ],
       "tool": "cargo_actions_apply",
-      "scope": "Native site title in Publish Settings; private draft write/repeat/restore verified.",
+      "scope": "Native site title in Publish Settings; private draft write/repeat/restore verified. Exact title whitespace is retained in preconditions and client-change comparisons, including Cargo template titles with trailing spaces.",
       "evidence": "live_verified",
       "acceptance": [
         "identity",
@@ -7942,7 +7942,7 @@
       "sources": [],
       "uiEvidence": [],
       "tool": "cargo_job_start",
-      "scope": "Immutable batch/workflow snapshots and native site/page/Set creation jobs. Recognized remote readiness retries locally with bounded backoff; unknown submissions never repeat. Preflight, cancellation, deferred resume and snapshot recovery tested locally.",
+      "scope": "Immutable batch/workflow snapshots and native site/page/Set creation jobs. Recognized remote readiness retries locally with bounded backoff; unknown submissions never repeat. Preflight, cancellation, deferred resume and snapshot recovery tested locally. Live private page creation recovered a pre-submit readiness stall on the next attempt and captured exactly one new page.",
       "evidence": "tested_local",
       "acceptance": [
         "restart",

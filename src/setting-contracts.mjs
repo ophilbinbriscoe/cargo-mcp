@@ -1,6 +1,8 @@
 import { z } from 'zod';
 const n=(min,max)=>z.number().finite().min(min).max(max),flag=z.boolean();
 const empty=z.object({}).strict();
+// Preconditions must retain Cargo's exact value, including template-title spaces.
+const title=z.string().min(1).max(200).refine(v=>v.trim().length>0);
 const style=z.object({style:z.string().regex(/^(bodycopy|h[12]|\.[A-Za-z_][A-Za-z0-9_-]{0,79})$/)}).strict();
 const partial=shape=>z.object(shape).strict().partial().refine(v=>Object.keys(v).length>0);
 // Observed native UI identifiers, never user-provided selectors.
@@ -17,7 +19,7 @@ export const settingDefinitions={
  'seo.preview_image':{panel:'Publish Settings',fields:{mode:['name','site_preview_type','select',z.enum(['screenshot','none'])]}},
  'contact.appearance':{panel:'Publish Settings',fields:{theme:['name','contact_form_theme','select',z.enum(['none','light','dark','auto'])]}},
  'styles.appearance':{panel:'Text Styles',section:'More Options',style:true,fields:{borderWidth:['id','scrubber/{style},border-width','number',n(0,100)],borderRadius:['id','scrubber/{style},border-radius','number',n(0,100)],padding:['id','scrubber/{style},padding','number',n(0,100)],block:['name','displayBlock','check',flag]}},
- 'sites.rename':{panel:'Publish Settings',fields:{name:['name','website_title','text',z.string().trim().min(1).max(200)]}},
- 'seo.title':{panel:'Publish Settings',fields:{name:['name','website_title','text',z.string().trim().min(1).max(200)]}}
+ 'sites.rename':{panel:'Publish Settings',fields:{name:['name','website_title','text',title]}},
+ 'seo.title':{panel:'Publish Settings',fields:{name:['name','website_title','text',title]}}
 };
 export const settingContracts=Object.fromEntries(Object.entries(settingDefinitions).map(([id,d])=>[id,{target:d.style?style:empty,value:partial(Object.fromEntries(Object.entries(d.fields).map(([k,v])=>[k,v[3]])))}]));

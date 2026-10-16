@@ -25,7 +25,7 @@ A checked item means only its stated scope is implemented and verified. Document
 - [x] `sync.status` — Read configured adapter capabilities. [TEST] Scope: Configuration readiness only; does not assert current authentication.
 - [x] `sync.inspect` — Save bounded local UI inspection artifacts. [TEST] Scope: Bounded read-only artifact capture; local files, no cookies or input values.
 - [x] `sync.capabilities` — Query filtered action support and constraints. [TEST] Scope: Compact index and bounded filtered catalog pages; support scopes and evidence are separate from availability of a Cargo control.
-- [x] `sync.job_start` — Start a durable background batch. [TEST] Scope: Immutable batch/workflow snapshots and native site/page/Set creation jobs. Recognized remote readiness retries locally with bounded backoff; unknown submissions never repeat. Preflight, cancellation, deferred resume and snapshot recovery tested locally.
+- [x] `sync.job_start` — Start a durable background batch. [TEST] Scope: Immutable batch/workflow snapshots and native site/page/Set creation jobs. Recognized remote readiness retries locally with bounded backoff; unknown submissions never repeat. Preflight, cancellation, deferred resume and snapshot recovery tested locally. Live private page creation recovered a pre-submit readiness stall on the next attempt and captured exactly one new page.
 - [x] `sync.job_status` — Read durable background job progress. [TEST] Scope: Bounded progress/result across MCP restarts, including waiting/deferred states, attempts and nextAttemptAt.
 - [x] `sync.job_cancel` — Cancel a batch at its next safe checkpoint. [TEST] Scope: Current save/setup completes before cancellation; journals and locks remain intact. Regression tested.
 - [x] `sync.job_resume` — Resume a deferred, interrupted or cancelled job. [TEST] Scope: Deferred, interrupted, cancelled or failed jobs resume original snapshots and journals with a bounded retry budget. Live owners or stale browser locks block unsafe resume.
@@ -38,7 +38,7 @@ A checked item means only its stated scope is implemented and verified. Document
 - [x] `sites.create` — Create a private site from a template. [LIVE] Scope: Blank template only; private site. Stable request key, account check, captured ID, reload and reuse proof.
 - [x] `sites.open` — Open a site's editor or preview. [LIVE] Scope: Open and verify the configured private editor origin and native home page; live read-only proof.
 - [ ] `sites.duplicate` — Duplicate an existing site. **IN PROGRESS** [UI] Scope: Stable-key private-source site duplication via observed dashboard menu; captured identity and interruption/reuse tests implemented, native acceptance pending.
-- [x] `sites.rename` — Change site name. [LIVE] Scope: Native site title in Publish Settings; private draft write/repeat/restore verified.
+- [x] `sites.rename` — Change site name. [LIVE] Scope: Native site title in Publish Settings; private draft write/repeat/restore verified. Exact title whitespace is retained in preconditions and client-change comparisons, including Cargo template titles with trailing spaces.
 - [ ] `sites.slug` — Change Cargo subdomain. [UI] · account
 - [x] `sites.copy_link` — Copy site URL. [LIVE] Scope: Return canonical Cargo subdomain URL for the verified native site; no publishing.
 - [ ] `sites.trash` — Move site to Trash. [UI] · delete
