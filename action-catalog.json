@@ -7409,6 +7409,30 @@
       "execution": "draft_batch"
     },
     {
+      "id": "sync.resolve",
+      "area": "sync",
+      "label": "Adopt an explicitly reviewed interrupted action outcome",
+      "parameters": [
+        "manifest",
+        "reason"
+      ],
+      "effect": "draft",
+      "milestone": "M0",
+      "implementation": "verified",
+      "sources": [],
+      "uiEvidence": [],
+      "tool": "cargo_actions_resolve",
+      "scope": "Zero-browser-write local baseline resolution: exact pending desired value, two exact reviewed native readbacks, required reason and audit receipt. Native normalized-save adoption passed; regression tests reject stale reviews, races, missing journals and preservation-failure latches, and verify idempotent repeats.",
+      "evidence": "live_verified",
+      "acceptance": [
+        "identity",
+        "readback",
+        "no_op",
+        "preserve_unmanaged"
+      ],
+      "execution": "draft_batch"
+    },
+    {
       "id": "sync.status",
       "area": "sync",
       "label": "Read configured adapter capabilities",

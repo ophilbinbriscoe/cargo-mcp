@@ -1,6 +1,6 @@
 # Cargo MCP burndown
 
-Updated 2026-10-16. **119/306 action families verified**, 11 in progress, 176 planned. These are action counts, not effort estimates.
+Updated 2026-10-16. **120/307 action families verified**, 11 in progress, 176 planned. These are action counts, not effort estimates.
 
 Generated from [action-catalog.json](action-catalog.json) with `node scripts/render-burndown.mjs`. Change the catalog to update status. Read [SPEC.md](SPEC.md) for contracts, priorities and acceptance gates.
 
@@ -18,11 +18,12 @@ A checked item means only its stated scope is implemented and verified. Document
 
 ## M0 — Inventory, runtime and capability discovery
 
-10/10 verified.
+11/11 verified.
 
 - [x] `sync.plan` — Plan a three-way manifest reconciliation. [LIVE] Scope: Native two-column text adapter or broader fixture schema; unsupported native types are rejected.
 - [x] `sync.pull` — Export remote-only changes into a local manifest. [LIVE] Scope: Native plain text; broader column/media pull is fixture-only.
 - [x] `sync.resume` — Recover an interrupted verified operation. [LIVE] Scope: Verified field-write journal and captured site identity; uncaptured site creation blocks.
+- [x] `sync.resolve` — Adopt an explicitly reviewed interrupted action outcome. [LIVE] Scope: Zero-browser-write local baseline resolution: exact pending desired value, two exact reviewed native readbacks, required reason and audit receipt. Native normalized-save adoption passed; regression tests reject stale reviews, races, missing journals and preservation-failure latches, and verify idempotent repeats.
 - [x] `sync.status` — Read configured adapter capabilities. [TEST] Scope: Configuration readiness only; does not assert current authentication.
 - [x] `sync.inspect` — Save bounded local UI inspection artifacts. [TEST] Scope: Bounded read-only artifact capture; local files, no cookies or input values.
 - [x] `sync.capabilities` — Query filtered action support and constraints. [TEST] Scope: Compact index and bounded filtered catalog pages; support scopes and evidence are separate from availability of a Cargo control.

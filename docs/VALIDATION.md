@@ -261,6 +261,6 @@ Final live repeat job: `01d1c519bf527b9a18abc00a95ce97e826a47bdd` (ignored).
 Validation: **153 unit tests and 76 Chromium tests passed**. The transport test's
 expected tool inventory was updated for the new tool and its 38-test browser file
 rerun successfully; the final seven component-content checks also passed. The
-catalog remains 119/306 verified families: this extends an existing settings
-family and adds a runtime recovery tool. No client assembly is included in the
+catalog now records 120/307 verified families: this extends an existing settings
+family and adds the explicit runtime recovery family. No client assembly is included in the
 package, and no publication or paid/account operation was performed.
