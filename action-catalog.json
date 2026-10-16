@@ -5601,14 +5601,14 @@
       ],
       "effect": "draft",
       "milestone": "M4",
-      "implementation": "in_progress",
+      "implementation": "verified",
       "sources": [
         "https://docs.cargo.site/social-sharing-seo"
       ],
       "uiEvidence": [],
       "tool": "cargo_actions_apply",
-      "scope": "Typed native contract implemented; acceptance and limitations are being calibrated. Not yet verified.",
-      "evidence": "documented",
+      "scope": "Native site title in Publish Settings, sharing ownership with sites.rename. Actual MCP write and independent zero-write repeats verified. Exact whitespace preconditions and alias preservation/conflict regressions protect concurrent edits; no per-page SEO metadata implied.",
+      "evidence": "live_verified",
       "acceptance": [
         "identity",
         "readback",
@@ -5787,20 +5787,20 @@
     {
       "id": "publishing.preview",
       "area": "publishing",
-      "label": "Toggle visitor preview without publication",
+      "label": "Open visitor draft preview without publication",
       "parameters": [
-        "enabled"
+        "pageId"
       ],
       "effect": "read",
       "milestone": "M5",
-      "implementation": "in_progress",
+      "implementation": "verified",
       "sources": [
         "https://docs.cargo.site/editing-publishing"
       ],
       "uiEvidence": [],
       "tool": "cargo_actions_apply",
-      "scope": "Typed contract implemented from observed UI; native acceptance pending. Menu selection handles the observed macOS shortcut suffix, then waits for the requested page to leave editing mode. Preview uses the browser viewport; editor mobile simulation does not set the draft-preview viewport.",
-      "evidence": "documented",
+      "scope": "Enter Preview Draft for a known native page, including the observed macOS shortcut suffix, and verify that page leaves editing mode. Actual durable MCP read returned zero writes with private draft status retained. Preview uses the browser viewport; editor mobile simulation does not set that viewport. No publishing or arbitrary preview toggle contract.",
+      "evidence": "live_verified",
       "acceptance": [
         "identity",
         "readback"

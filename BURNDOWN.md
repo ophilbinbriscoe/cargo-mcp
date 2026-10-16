@@ -1,6 +1,6 @@
 # Cargo MCP burndown
 
-Updated 2026-10-16. **117/306 action families verified**, 13 in progress, 176 planned. These are action counts, not effort estimates.
+Updated 2026-10-16. **119/306 action families verified**, 11 in progress, 176 planned. These are action counts, not effort estimates.
 
 Generated from [action-catalog.json](action-catalog.json) with `node scripts/render-burndown.mjs`. Change the catalog to update status. Read [SPEC.md](SPEC.md) for contracts, priorities and acceptance gates.
 
@@ -241,7 +241,7 @@ A checked item means only its stated scope is implemented and verified. Document
 
 ## M4 — Code, embeds, special widgets and metadata
 
-9/28 verified.
+10/28 verified.
 
 - [x] `clock.create` — Insert a live clock. [LIVE] Scope: Native digital-clock creation with typed timezone/format in an empty Column; legacy and explicit component-targeted three-column background workflows passed creation and zero-write repeat, retaining neighboring content.
 - [x] `clock.zone` — Select local time or an explicit timezone. [LIVE] Scope: Native clock timezone update (Toronto↔UTC), source/neighbor preservation and zero-write repeats verified.
@@ -259,7 +259,7 @@ A checked item means only its stated scope is implemented and verified. Document
 - [x] `code.page_html` — Patch a page's native content code. [LIVE] Scope: Explicit native page HTML replacement with expected-source checks, Update, independent reload and no-op recovery. Attribute order/spacing between unique attributes may normalize; text, values, comments, raw-text elements and unsupported syntax remain exact. Preserve native elements for editability.
 - [x] `code.page_css` — Patch page-scoped CSS. [LIVE] Scope: Exact native source write/repeat/restore/repeat verified. CSS autosaves; HTML requires Update. Full source remains local; unexpected normalization blocks.
 - [ ] `code.snippet` — Edit a function-specific CSS snippet. [DOC]
-- [ ] `seo.title` — Set site title. **IN PROGRESS** [DOC] Scope: Typed native contract implemented; acceptance and limitations are being calibrated. Not yet verified.
+- [x] `seo.title` — Set site title. [LIVE] Scope: Native site title in Publish Settings, sharing ownership with sites.rename. Actual MCP write and independent zero-write repeats verified. Exact whitespace preconditions and alias preservation/conflict regressions protect concurrent edits; no per-page SEO metadata implied.
 - [ ] `seo.description` — Set site description. [UI]
 - [ ] `seo.keywords` — Set optional meta keywords. [UI]
 - [ ] `seo.favicon` — Upload and select favicon. [UI]
@@ -274,7 +274,7 @@ A checked item means only its stated scope is implemented and verified. Document
 
 ## M5 — Publishing, workspace/account, access and domains
 
-2/44 verified.
+3/44 verified.
 
 - [ ] `folders.list` — List workspace folders. [DOC]
 - [ ] `folders.create` — Create a folder. [DOC]
@@ -284,7 +284,7 @@ A checked item means only its stated scope is implemented and verified. Document
 - [ ] `folders.remove` — Remove a folder while retaining sites. [DOC] · delete
 - [ ] `folders.public` — Enable or disable public folder viewing. [DOC] · publish
 - [x] `publishing.status` — Inspect draft and published state. [LIVE] Scope: Private-site indicator and editor publish-state readback only; no publication.
-- [ ] `publishing.preview` — Toggle visitor preview without publication. **IN PROGRESS** [DOC] Scope: Typed contract implemented from observed UI; native acceptance pending. Menu selection handles the observed macOS shortcut suffix, then waits for the requested page to leave editing mode. Preview uses the browser viewport; editor mobile simulation does not set the draft-preview viewport.
+- [x] `publishing.preview` — Open visitor draft preview without publication. [LIVE] Scope: Enter Preview Draft for a known native page, including the observed macOS shortcut suffix, and verify that page leaves editing mode. Actual durable MCP read returned zero writes with private draft status retained. Preview uses the browser viewport; editor mobile simulation does not set that viewport. No publishing or arbitrary preview toggle contract.
 - [ ] `publishing.publish` — Publish current draft changes. [UI] · publish
 - [ ] `publishing.visibility` — Set public private or password-protected access. [UI] · publish
 - [ ] `publishing.discard` — Discard unpublished changes. [DOC] · delete
