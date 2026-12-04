@@ -37,5 +37,5 @@ try{
  }else if(command==='compose'){const result=await compose(config,manifest);console.log(JSON.stringify(result,null,2));if(result.status!=='ok')process.exitCode=1;
  }else if(command==='inspect'){console.log(JSON.stringify(await inspect(config),null,2));
  }else if(['plan','reconcile','pull'].includes(command)&&manifest){const result=await run(config,manifest,command);console.log(JSON.stringify(result,null,2));if(result.status!=='ok')process.exitCode=1;}
- else throw new Error('Usage: npm run cli -- plan|reconcile|pull <manifest>; npm run cli -- inspect; npm run login. Set CARGO_MCP_CONFIG to a config path relative to cargo-mcp.');
+ else throw new Error('Usage: pnpm cli plan|reconcile|pull <manifest>; pnpm cli inspect; pnpm run login. Set CARGO_MCP_CONFIG to a config path relative to cargo-mcp.');
 }catch(error){console.error(error.message);process.exitCode=1;}

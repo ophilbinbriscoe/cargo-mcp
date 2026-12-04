@@ -5,8 +5,8 @@ Generic typed actions can address multiple independent Cargo Columns components 
 With a configured private native target and `siteId: "example-site"`, the [generic example](../examples/components.actions.json) creates two independent components and their editable text:
 
 ```sh
-npm run cli -- create-page component-example "Component example"
-npm run cli -- actions-apply examples/components.actions.json
+pnpm cli create-page component-example "Component example"
+pnpm cli actions-apply examples/components.actions.json
 ```
 
 `pageKey: "component-example"` resolves the first command's verified request key. No generated page ID needs to be copied between calls. Repeating the same creation request reuses its page; repeating the same actions preserves the existing content according to their baselines. The same resolver supports verified duplicated pages. Keys that identify different pages across creation interfaces are rejected as ambiguous.

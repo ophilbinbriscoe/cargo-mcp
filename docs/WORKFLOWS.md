@@ -84,8 +84,8 @@ For clocks or marquees, use `widgetSlots: {"left":"clock","right":"marquee"}` wi
 The [video workflow](../examples/video-workflow.json) uses an ordinary standalone page and typed component actions. With `siteId: "example-site"` configured, create its page once:
 
 ```sh
-npm run cli -- create-page video-example "Video example"
-npm run cli -- job-start video-example-v1 workflow examples/video-workflow.json
+pnpm cli create-page video-example "Video example"
+pnpm cli job-start video-example-v1 workflow examples/video-workflow.json
 ```
 
 The worker uploads the original synthetic MP4 fixture, creates a native Columns component, inserts a native video through `fileKey`, configures autoplay/mute/loop and reads it back. It resolves generated page and asset IDs locally. Poll the returned job ID with `job-status`; a new job request key can run the same manifests again to verify a no-op repeat. Reusing the original job key retrieves that job rather than starting another execution.
